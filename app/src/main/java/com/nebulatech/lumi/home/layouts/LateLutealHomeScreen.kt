@@ -96,6 +96,7 @@ fun LateLutealHomeScreen(
     val tracker = LocalAnalyticsTracker.current
     val context = LocalContext.current
     val loggingState = loggingViewModel?.state?.collectAsStateWithLifecycle()?.value
+    val persistedCustomSymptoms = loggingViewModel?.customSymptomNames?.collectAsStateWithLifecycle()?.value.orEmpty()
 
     LaunchedEffect(loggingViewModel) {
         loggingViewModel?.events?.collect { event ->
@@ -119,7 +120,7 @@ fun LateLutealHomeScreen(
         SymptomCategory("digestion", "Digestion", Icons.Outlined.Restaurant),
         SymptomCategory("pain", "Pain", Icons.Outlined.Healing),
     )
-    val allExtraSymptoms = (customSymptoms + todaysSymptomNames)
+    val allExtraSymptoms = (persistedCustomSymptoms + customSymptoms + todaysSymptomNames)
         .filter { name -> defaultSymptomCategories.none { it.name.equals(name, ignoreCase = true) } }
         .distinct()
     val symptomCards = defaultSymptomCategories.map {
@@ -247,6 +248,7 @@ fun LateLutealHomeScreen(
             LogFlowBottomSheet(
                 initialFlow = null,
                 initialSymptoms = selectedSymptoms,
+                customSymptomNames = allExtraSymptoms,
                 initialExpandDetails = expandSheetDetails,
                 isSaving = loggingState?.isSaving == true,
                 logForDateProvider = loggingViewModel?.let { vm -> vm::observeLogForDate },
@@ -297,6 +299,7 @@ fun LateLutealHomeScreen(
                                 if (customSymptoms.none { it.equals(trimmed, ignoreCase = true) }) {
                                     customSymptoms = customSymptoms + trimmed
                                 }
+                                loggingViewModel?.addCustomSymptom(trimmed)
                                 selectedSymptoms = selectedSymptoms + trimmed
                             }
                             customSymptomInput = ""

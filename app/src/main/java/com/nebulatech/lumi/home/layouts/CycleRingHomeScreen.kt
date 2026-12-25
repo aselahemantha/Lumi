@@ -88,6 +88,7 @@ fun CycleRingHomeScreen(
     val tracker = LocalAnalyticsTracker.current
     val context = LocalContext.current
     val loggingState = loggingViewModel?.state?.collectAsStateWithLifecycle()?.value
+    val customSymptomNames = loggingViewModel?.customSymptomNames?.collectAsStateWithLifecycle()?.value.orEmpty()
 
     // Dismiss sheet and notify user when save succeeds or fails
     LaunchedEffect(loggingViewModel) {
@@ -220,6 +221,7 @@ fun CycleRingHomeScreen(
         if (showLogSheet) {
             LogFlowBottomSheet(
                 initialFlow = if (isPeriodPredicted || isPeriodMissed) FlowIntensity.MEDIUM else null,
+                customSymptomNames = customSymptomNames,
                 isSaving = loggingState?.isSaving == true,
                 logForDateProvider = loggingViewModel?.let { vm -> vm::observeLogForDate },
                 onDismissRequest = { showLogSheet = false },

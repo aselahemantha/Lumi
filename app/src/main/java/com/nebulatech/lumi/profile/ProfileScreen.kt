@@ -53,7 +53,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nebulatech.lumi.R
 import com.nebulatech.lumi.analytics.AnalyticsConstants
 import com.nebulatech.lumi.analytics.LocalAnalyticsTracker
-import com.nebulatech.lumi.analytics.TrackScreenView
 import com.nebulatech.lumi.core.ObserveAsEvents
 import com.nebulatech.lumi.data.model.PrimaryGoal
 import com.nebulatech.lumi.home.components.HomeTab
@@ -119,8 +118,6 @@ fun ProfileScreen(
     val profileVm: ProfileViewModel = koinViewModel()
     val state by profileVm.state.collectAsStateWithLifecycle()
     val tracker = LocalAnalyticsTracker.current
-
-    TrackScreenView(AnalyticsConstants.Screens.PROFILE)
 
     var showEditSheet by remember { mutableStateOf(false) }
     var showPrivacySheet by remember { mutableStateOf(false) }

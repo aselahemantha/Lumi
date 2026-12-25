@@ -40,7 +40,6 @@ class FirebaseAnalyticsTracker(
 
         runCatching {
             firebaseAnalytics?.logEvent(FirebaseAnalytics.Event.SCREEN_VIEW, bundle)
-            firebaseAnalytics?.logEvent(AnalyticsConstants.Events.SCREEN_VIEW, bundle)
         }.onFailure {
             Log.w(TAG, "Failed to track screen view: $screenName", it)
         }
@@ -71,11 +70,6 @@ class FirebaseAnalyticsTracker(
 
         runCatching {
             firebaseAnalytics?.logEvent(AnalyticsConstants.Events.USER_CLICK, bundle)
-            firebaseAnalytics?.logEvent(FirebaseAnalytics.Event.SELECT_CONTENT, Bundle().apply {
-                putString(FirebaseAnalytics.Param.CONTENT_TYPE, "button")
-                putString(FirebaseAnalytics.Param.ITEM_ID, buttonName)
-                putString(FirebaseAnalytics.Param.ITEM_NAME, buttonName)
-            })
         }.onFailure {
             Log.w(TAG, "Failed to track button click: $buttonName", it)
         }

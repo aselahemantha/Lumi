@@ -4,11 +4,13 @@ import androidx.room.Room
 import com.nebulatech.lumi.data.local.database.DatabaseMigrator
 import com.nebulatech.lumi.data.local.database.LumiDatabase
 import com.nebulatech.lumi.data.repository.BbtRepository
+import com.nebulatech.lumi.data.repository.CustomSymptomRepository
 import com.nebulatech.lumi.data.repository.CycleRepository
 import com.nebulatech.lumi.data.repository.DailyLogRepository
 import com.nebulatech.lumi.data.repository.LhTestRepository
 import com.nebulatech.lumi.data.repository.NotificationRepository
 import com.nebulatech.lumi.data.repository.RoomBbtRepository
+import com.nebulatech.lumi.data.repository.RoomCustomSymptomRepository
 import com.nebulatech.lumi.data.repository.RoomCycleRepository
 import com.nebulatech.lumi.data.repository.RoomDailyLogRepository
 import com.nebulatech.lumi.data.repository.RoomLhTestRepository
@@ -28,6 +30,8 @@ val databaseModule = module {
 
     // Database
     single {
+        System.loadLibrary("sqlcipher")
+
         val context = androidContext()
         val keyManager = get<DatabaseKeyManager>()
         val passphrase = keyManager.getOrCreatePassphrase()
@@ -35,6 +39,9 @@ val databaseModule = module {
 
         // Safely migrate existing unencrypted databases (from previous releases)
         DatabaseMigrator.migrateIfNeeded(context, LumiDatabase.DATABASE_NAME, passphraseHex)
+
+        // Recover cleanly if an existing encrypted DB cannot be decrypted with the current key
+        DatabaseMigrator.verifyEncryptedDatabaseOrReset(context, LumiDatabase.DATABASE_NAME, passphrase)
 
         val factory = SupportOpenHelperFactory(passphrase)
 
@@ -47,6 +54,7 @@ val databaseModule = module {
         .addMigrations(
             LumiDatabase.MIGRATION_1_2,
             LumiDatabase.MIGRATION_2_3,
+            LumiDatabase.MIGRATION_3_4,
         )
         .build()
     }
@@ -62,7 +70,6 @@ val databaseModule = module {
     single { get<LumiDatabase>().lhTestDao() }
     single { get<LumiDatabase>().customSymptomDao() }
     single { get<LumiDatabase>().notificationSettingDao() }
-    single { get<LumiDatabase>().syncQueueDao() }
     single { get<LumiDatabase>().appNotificationDao() }
 
     // Repositories
@@ -72,4 +79,5 @@ val databaseModule = module {
     singleOf(::RoomBbtRepository) { bind<BbtRepository>() }
     singleOf(::RoomLhTestRepository) { bind<LhTestRepository>() }
     singleOf(::RoomNotificationRepository) { bind<NotificationRepository>() }
+    singleOf(::RoomCustomSymptomRepository) { bind<CustomSymptomRepository>() }
 }

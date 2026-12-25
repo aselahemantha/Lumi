@@ -39,7 +39,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nebulatech.lumi.R
 import com.nebulatech.lumi.analytics.AnalyticsConstants
 import com.nebulatech.lumi.analytics.LocalAnalyticsTracker
-import com.nebulatech.lumi.analytics.TrackScreenView
 import com.nebulatech.lumi.calendar.components.CalendarLegend
 import com.nebulatech.lumi.calendar.components.CycleStatusBannerCard
 import com.nebulatech.lumi.calendar.components.MonthlyCalendarCard
@@ -68,10 +67,9 @@ fun CalendarScreen(modifier: Modifier = Modifier, onTabSelected: (HomeTab) -> Un
     val loggingVm: LoggingViewModel = koinViewModel()
     val state by calendarVm.state.collectAsStateWithLifecycle()
     val loggingState by loggingVm.state.collectAsStateWithLifecycle()
+    val customSymptomNames by loggingVm.customSymptomNames.collectAsStateWithLifecycle()
     val tracker = LocalAnalyticsTracker.current
     val context = LocalContext.current
-
-    TrackScreenView(AnalyticsConstants.Screens.CALENDAR)
 
     LaunchedEffect(loggingVm) {
         loggingVm.events.collect { event ->
@@ -230,6 +228,7 @@ fun CalendarScreen(modifier: Modifier = Modifier, onTabSelected: (HomeTab) -> Un
             LogFlowBottomSheet(
                 initialDate = selectedDate,
                 initialFlow = null,
+                customSymptomNames = customSymptomNames,
                 logForDateProvider = loggingVm::observeLogForDate,
                 isSaving = loggingState.isSaving,
                 onDismissRequest = { calendarVm.onAction(CalendarAction.DismissSelectedDay) },

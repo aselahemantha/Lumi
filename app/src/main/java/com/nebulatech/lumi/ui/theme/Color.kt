@@ -72,3 +72,47 @@ val ChartEstrogen = Color(0xFF1E65D8)
 val ChartEstrogenBg = Color(0xFFEBF3FC)
 val ChartLh = Color(0xFFE67E22)
 val ChartFsh = Color(0xFFD32F2F)
+
+// Dark Color Scheme Palette (Warm Plum / OLED-friendly)
+val DarkPrimary = Color(0xFFE4AFC6)
+val DarkOnPrimary = Color(0xFF431A30)
+val DarkPrimaryContainer = Color(0xFF5C2D45)
+val DarkOnPrimaryContainer = Color(0xFFFFDDEB)
+
+val DarkSecondary = Color(0xFFD9C0C7)
+val DarkOnSecondary = Color(0xFF3C2B31)
+val DarkSecondaryContainer = Color(0xFF544147)
+val DarkOnSecondaryContainer = Color(0xFFF9D7E0)
+
+val DarkTertiary = Color(0xFFD5BED9)
+val DarkOnTertiary = Color(0xFF3B2940)
+val DarkTertiaryContainer = Color(0xFF523F57)
+val DarkOnTertiaryContainer = Color(0xFFFFDAFF)
+
+val DarkBackground = Color(0xFF171215)
+val DarkOnBackground = Color(0xFFECE0E4)
+
+val DarkSurface = Color(0xFF171215)
+val DarkOnSurface = Color(0xFFECE0E4)
+val DarkSurfaceVariant = Color(0xFF4A3E43)
+val DarkOnSurfaceVariant = Color(0xFFCEC0C5)
+
+val DarkSurfaceContainerLow = Color(0xFF1F191C)
+val DarkSurfaceContainer = Color(0xFF261F23)
+val DarkSurfaceContainerHigh = Color(0xFF31282D)
+val DarkSurfaceContainerHighest = Color(0xFF3C3237)
+
+val DarkOutline = Color(0xFF97878D)
+val DarkOutlineVariant = Color(0xFF4A3E43)
+
+val DarkError = Color(0xFFFFB4AB)
+val DarkOnError = Color(0xFF690005)
+val DarkErrorContainer = Color(0xFF93000A)
+val DarkOnErrorContainer = Color(0xFFFFDAD6)
+
+val DarkTextPrimary = Color(0xFFECE0E4)
+val DarkTextSecondary = Color(0xFFCEC0C5)
+val DarkTextMuted = Color(0xFFB3A2A9)
+val DarkDividerSubtle = Color(0xFF31282D)
+val DarkBorderSoft = Color(0xFF46383E)
+val DarkRoseTintSurface = Color(0xFF36222B)

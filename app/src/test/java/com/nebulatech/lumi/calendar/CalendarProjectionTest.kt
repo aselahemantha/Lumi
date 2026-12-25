@@ -1,12 +1,14 @@
 package com.nebulatech.lumi.calendar
 
 import com.nebulatech.lumi.calendar.components.CalendarDayType
+import com.nebulatech.lumi.calendar.components.CalendarGridCell
 import com.nebulatech.lumi.core.domain.DataError
 import com.nebulatech.lumi.core.domain.EmptyResult
 import com.nebulatech.lumi.core.domain.Result
 import com.nebulatech.lumi.data.model.Cycle
 import com.nebulatech.lumi.data.model.CyclePhase
 import com.nebulatech.lumi.data.model.DailyLog
+import com.nebulatech.lumi.data.model.DailySymptom
 import com.nebulatech.lumi.data.model.FlowIntensityType
 import com.nebulatech.lumi.data.model.MoodType
 import com.nebulatech.lumi.data.model.PastCycleInput
@@ -28,6 +30,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -155,6 +158,69 @@ class CalendarProjectionTest {
         job.cancel()
     }
 
+    @Test
+    fun `selectDay dismissSelectedDay changeMonth and symptom-only dot work correctly`() = runTest {
+        val today = LocalDate.of(2026, 12, 10)
+        val symptomOnlyLog = DailyLog(
+            id = "log-sym",
+            userId = "local-user-default",
+            logDate = "2026-12-08",
+            symptoms = listOf(
+                DailySymptom(
+                    id = "s-1",
+                    dailyLogId = "log-sym",
+                    userId = "local-user-default",
+                    logDate = "2026-12-08",
+                    symptomKey = "CRAMPS",
+                    symptomDisplayName = "Cramps",
+                    createdAt = "now",
+                ),
+            ),
+            createdAt = "now",
+            updatedAt = "now",
+        )
+        val cycles = listOf(
+            Cycle(
+                id = "c-1",
+                userId = "local-user-default",
+                cycleNumber = 1,
+                startDate = "2026-12-01",
+                endDate = null,
+                cycleLength = null,
+                periodLength = 5,
+                isCurrent = true,
+                createdAt = "now",
+                updatedAt = "now",
+            ),
+        )
+        val vm = CalendarViewModel(
+            userRepository = FakeUserRepo(),
+            cycleRepository = FakeCycleRepo(cycles, avgCycle = 28, avgPeriod = 5),
+            dailyLogRepository = FakeLogRepo(listOf(symptomOnlyLog)),
+            dateFlow = flowOf(today),
+        )
+
+        val job = launch { vm.state.collect {} }
+        vm.onAction(CalendarAction.ChangeMonth(YearMonth.of(2026, 12)))
+        advanceUntilIdle()
+
+        val dec8 = vm.state.value.gridCells.first { it.isCurrentMonth && it.dayNumber == 8 }
+        assertTrue(dec8.hasDotBelow)
+
+        vm.onAction(CalendarAction.SelectDay(dec8))
+        advanceUntilIdle()
+        assertEquals(LocalDate.of(2026, 12, 8), vm.state.value.selectedDate)
+
+        vm.onAction(CalendarAction.DismissSelectedDay)
+        advanceUntilIdle()
+        assertNull(vm.state.value.selectedDate)
+
+        vm.onAction(CalendarAction.ChangeMonth(YearMonth.of(2027, 1)))
+        advanceUntilIdle()
+        assertEquals(YearMonth.of(2027, 1), vm.state.value.selectedYearMonth)
+        job.cancel()
+    }
+
     private class FakeUserRepo : UserRepository {
         override fun getCurrentUser(): Flow<User?> = flowOf(User(id = "local-user-default", name = "Maya", createdAt = "now", updatedAt = "now"))
         override suspend fun getOrCreateUser(name: String): Result<User, DataError.Local> = Result.Error(DataError.Local.UNKNOWN)
@@ -185,11 +251,11 @@ class CalendarProjectionTest {
         override fun getCurrentPhase(userId: String, targetDate: LocalDate): Flow<CyclePhase> = flowOf(CyclePhase.FOLLICULAR)
     }
 
-    private class FakeLogRepo : DailyLogRepository {
-        override fun getLogForDate(userId: String, date: LocalDate): Flow<DailyLog?> = flowOf(null)
+    private class FakeLogRepo(private val logs: List<DailyLog> = emptyList()) : DailyLogRepository {
+        override fun getLogForDate(userId: String, date: LocalDate): Flow<DailyLog?> = flowOf(logs.firstOrNull { it.logDate == date.toString() })
         override suspend fun getOrCreateLogForDate(userId: String, date: LocalDate, cycleId: String?, cycleDay: Int?, cyclePhase: CyclePhase?): Result<DailyLog, DataError.Local> = Result.Error(DataError.Local.UNKNOWN)
         override suspend fun saveFlowLog(userId: String, date: LocalDate, flowIntensity: FlowIntensityType?, mood: MoodType?, symptoms: Set<String>, cycleId: String?, cycleDay: Int?, cyclePhase: CyclePhase?): EmptyResult<DataError.Local> = Result.Success(Unit)
-        override fun getLogsInRange(userId: String, fromDate: LocalDate, toDate: LocalDate): Flow<List<DailyLog>> = flowOf(emptyList())
+        override fun getLogsInRange(userId: String, fromDate: LocalDate, toDate: LocalDate): Flow<List<DailyLog>> = flowOf(logs)
         override suspend fun getSymptomFrequency(userId: String, days: Int): Result<Map<String, Int>, DataError.Local> = Result.Success(emptyMap())
     }
 }

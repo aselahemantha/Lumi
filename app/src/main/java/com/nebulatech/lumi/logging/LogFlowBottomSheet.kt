@@ -121,6 +121,7 @@ fun LogFlowBottomSheet(
     initialDate: LocalDate = LocalDate.now(),
     initialFlow: FlowIntensity? = FlowIntensity.MEDIUM,
     initialSymptoms: Set<String> = emptySet(),
+    customSymptomNames: List<String> = emptyList(),
     initialExpandDetails: Boolean = false,
     isSaving: Boolean = false,
     logForDateProvider: ((LocalDate) -> Flow<DailyLog?>)? = null,
@@ -483,7 +484,7 @@ fun LogFlowBottomSheet(
                             Spacer(modifier = Modifier.height(8.dp))
 
                             val defaultSymptoms = listOf("Cramps", "Bloating", "Headache", "Fatigue", "Backache")
-                            val availableSymptoms = (defaultSymptoms + selectedSymptoms).distinct()
+                            val availableSymptoms = (defaultSymptoms + customSymptomNames + selectedSymptoms).distinct()
                             FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),

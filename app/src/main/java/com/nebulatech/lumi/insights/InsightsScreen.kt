@@ -32,12 +32,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nebulatech.lumi.R
 import com.nebulatech.lumi.analytics.AnalyticsConstants
 import com.nebulatech.lumi.analytics.LocalAnalyticsTracker
-import com.nebulatech.lumi.analytics.TrackScreenView
 import com.nebulatech.lumi.home.components.HomeTab
 import com.nebulatech.lumi.home.components.LumiBottomNavigationBar
 import com.nebulatech.lumi.insights.components.CycleAtAGlanceSection
 import com.nebulatech.lumi.insights.components.HormonePhaseStatusCard
 import com.nebulatech.lumi.insights.components.InsightsLumiBannerCard
+import com.nebulatech.lumi.insights.components.InteractiveHormoneChartCard
 import com.nebulatech.lumi.insights.components.LearnArticlesSection
 import com.nebulatech.lumi.ui.theme.LiterataFontFamily
 import com.nebulatech.lumi.ui.theme.LumiTheme
@@ -88,8 +88,6 @@ fun InsightsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val tracker = LocalAnalyticsTracker.current
 
-    TrackScreenView(AnalyticsConstants.Screens.INSIGHTS)
-
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = { InsightsTopBar(onNotificationClick = onNotificationClick) },
@@ -122,7 +120,14 @@ fun InsightsScreen(
                     loggedSymptoms = state.loggedSymptomPoints
                 )
 
-                // 2. Dynamic Lumi AI Insight Dark Banner
+                // 2. Interactive Hormone Curve Chart
+                InteractiveHormoneChartCard(
+                    initialDay = state.currentCycleDay,
+                    cycleLength = state.cycleLength,
+                    periodLength = state.periodLength,
+                )
+
+                // 3. Dynamic Lumi AI Insight Dark Banner
                 InsightsLumiBannerCard(
                     text = state.dynamicInsightText.ifBlank {
                         "Estrogen and progesterone shift throughout your cycle. Log daily symptoms to receive personalized phase insights."

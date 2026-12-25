@@ -12,6 +12,7 @@ import com.nebulatech.lumi.data.repository.RoomUserRepository
 import com.nebulatech.lumi.data.repository.UserRepository
 import com.nebulatech.lumi.insights.components.CycleHistoryItem
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -26,24 +27,30 @@ import kotlin.math.abs
 class InsightsViewModel(
     userRepository: UserRepository,
     cycleRepository: CycleRepository,
-    dailyLogRepository: DailyLogRepository
+    dailyLogRepository: DailyLogRepository,
+    dateFlow: Flow<LocalDate> = currentDateFlow(),
 ) : ViewModel() {
 
     private val userId = RoomUserRepository.DEFAULT_LOCAL_USER_ID
 
-    val state: StateFlow<InsightsState> = currentDateFlow().flatMapLatest { today ->
+    val state: StateFlow<InsightsState> = dateFlow.flatMapLatest { today ->
         combine(
             combine(
                 userRepository.getCurrentUser(),
                 cycleRepository.getAllCycles(userId),
-                cycleRepository.getAverageCycleLength(userId)
-            ) { user, cycles, avgCycleLength -> Triple(user, cycles, avgCycleLength) },
+                cycleRepository.getAverageCycleLength(userId),
+                cycleRepository.getAveragePeriodLength(userId),
+            ) { user, cycles, avgCycleLength, avgPeriodLength ->
+                Pair(user to cycles, avgCycleLength to avgPeriodLength)
+            },
             combine(
                 cycleRepository.getCycleDay(userId, today),
                 cycleRepository.getCurrentPhase(userId, today),
-                dailyLogRepository.getLogsInRange(userId, today.minusDays(60), today)
-            ) { cycleDay, currentPhase, logs -> Triple(cycleDay, currentPhase, logs) }
-        ) { (user, cycles, avgCycleLength), (cycleDay, currentPhase, logs) ->
+                dailyLogRepository.getLogsInRange(userId, today.minusDays(60), today),
+            ) { cycleDay, currentPhase, logs -> Triple(cycleDay, currentPhase, logs) },
+        ) { (userAndCycles, lengthPair), (cycleDay, currentPhase, logs) ->
+            val (user, cycles) = userAndCycles
+            val (avgCycleLength, avgPeriodLength) = lengthPair
             val historyItems = buildCycleHistory(cycles, avgCycleLength, today)
             val symptomPoints = buildSymptomPoints(logs, avgCycleLength)
             val insightText = buildDynamicInsight(currentPhase, cycleDay, avgCycleLength, logs)
@@ -53,10 +60,11 @@ class InsightsViewModel(
                 cycleHistory = historyItems,
                 currentCycleDay = cycleDay,
                 cycleLength = avgCycleLength,
+                periodLength = avgPeriodLength,
                 currentPhase = currentPhase,
                 loggedSymptomPoints = symptomPoints,
                 dynamicInsightText = insightText,
-                hasCloudSync = user?.email?.isNotBlank() == true
+                hasCloudSync = user?.email?.isNotBlank() == true,
             )
         }
     }.stateIn(

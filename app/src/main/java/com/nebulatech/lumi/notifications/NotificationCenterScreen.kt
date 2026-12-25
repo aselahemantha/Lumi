@@ -44,7 +44,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nebulatech.lumi.R
 import com.nebulatech.lumi.analytics.AnalyticsConstants
 import com.nebulatech.lumi.analytics.LocalAnalyticsTracker
-import com.nebulatech.lumi.analytics.TrackScreenView
 import com.nebulatech.lumi.home.components.HomeTab
 import com.nebulatech.lumi.home.components.LumiBottomNavigationBar
 import com.nebulatech.lumi.ui.theme.LiterataFontFamily
@@ -67,8 +66,6 @@ fun NotificationCenterScreen(
     val viewModel: NotificationCenterViewModel = koinViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val tracker = LocalAnalyticsTracker.current
-
-    TrackScreenView(AnalyticsConstants.Screens.NOTIFICATION_CENTER)
 
     Scaffold(
         modifier = modifier.fillMaxSize(),

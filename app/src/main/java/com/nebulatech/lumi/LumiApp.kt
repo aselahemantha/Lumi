@@ -21,11 +21,11 @@ import org.koin.dsl.module
 val appModule = module {
     viewModelOf(::AppViewModel)
     viewModelOf(::OnboardingViewModel)
-    viewModelOf(::HomeViewModel)
+    viewModel { HomeViewModel(get(), get(), get(), get(), get()) }
     viewModelOf(::LoggingViewModel)
     viewModelOf(::ProfileViewModel)
     viewModel { CalendarViewModel(get(), get(), get()) }
-    viewModelOf(::InsightsViewModel)
+    viewModel { InsightsViewModel(get(), get(), get()) }
     viewModelOf(::NotificationCenterViewModel)
 }
 

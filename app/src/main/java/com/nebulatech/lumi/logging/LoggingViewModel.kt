@@ -9,6 +9,7 @@ import com.nebulatech.lumi.data.model.FlowIntensityType
 import com.nebulatech.lumi.data.model.LhIntensityType
 import com.nebulatech.lumi.data.model.MoodType
 import com.nebulatech.lumi.data.repository.BbtRepository
+import com.nebulatech.lumi.data.repository.CustomSymptomRepository
 import com.nebulatech.lumi.data.repository.CycleRepository
 import com.nebulatech.lumi.data.repository.DailyLogRepository
 import com.nebulatech.lumi.data.repository.LhTestRepository
@@ -17,9 +18,13 @@ import com.nebulatech.lumi.core.domain.Result
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -28,7 +33,8 @@ class LoggingViewModel(
     private val dailyLogRepository: DailyLogRepository,
     private val bbtRepository: BbtRepository,
     private val lhTestRepository: LhTestRepository,
-    private val cycleRepository: CycleRepository
+    private val cycleRepository: CycleRepository,
+    private val customSymptomRepository: CustomSymptomRepository,
 ) : ViewModel() {
 
     private val userId = RoomUserRepository.DEFAULT_LOCAL_USER_ID
@@ -36,8 +42,25 @@ class LoggingViewModel(
     private val _state = MutableStateFlow(LoggingState())
     val state = _state.asStateFlow()
 
+    val customSymptomNames: StateFlow<List<String>> = customSymptomRepository
+        .getCustomSymptoms(userId)
+        .map { list -> list.map { it.name } }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList(),
+        )
+
     private val _events = Channel<LoggingEvent>()
     val events = _events.receiveAsFlow()
+
+    fun addCustomSymptom(name: String) {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return
+        viewModelScope.launch {
+            customSymptomRepository.addCustomSymptom(userId, trimmed)
+        }
+    }
 
     fun observeLogForDate(date: LocalDate): Flow<DailyLog?> =
         dailyLogRepository.getLogForDate(userId, date)

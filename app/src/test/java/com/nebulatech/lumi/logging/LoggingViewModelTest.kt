@@ -5,6 +5,7 @@ import com.nebulatech.lumi.core.domain.EmptyResult
 import com.nebulatech.lumi.core.domain.Result
 import com.nebulatech.lumi.data.model.BbtReading
 import com.nebulatech.lumi.data.model.BbtSource
+import com.nebulatech.lumi.data.model.CustomSymptom
 import com.nebulatech.lumi.data.model.Cycle
 import com.nebulatech.lumi.data.model.CyclePhase
 import com.nebulatech.lumi.data.model.DailyLog
@@ -15,6 +16,7 @@ import com.nebulatech.lumi.data.model.LhTest
 import com.nebulatech.lumi.data.model.MoodType
 import com.nebulatech.lumi.data.model.PastCycleInput
 import com.nebulatech.lumi.data.repository.BbtRepository
+import com.nebulatech.lumi.data.repository.CustomSymptomRepository
 import com.nebulatech.lumi.data.repository.CycleRepository
 import com.nebulatech.lumi.data.repository.DailyLogRepository
 import com.nebulatech.lumi.data.repository.LhTestRepository
@@ -43,6 +45,7 @@ class LoggingViewModelTest {
     private lateinit var fakeBbtRepository: FakeBbtRepository
     private lateinit var fakeLhTestRepository: FakeLhTestRepository
     private lateinit var fakeCycleRepository: FakeCycleRepository
+    private lateinit var fakeCustomSymptomRepository: FakeCustomSymptomRepository
     private lateinit var viewModel: LoggingViewModel
 
     @Before
@@ -52,12 +55,14 @@ class LoggingViewModelTest {
         fakeBbtRepository = FakeBbtRepository()
         fakeLhTestRepository = FakeLhTestRepository()
         fakeCycleRepository = FakeCycleRepository()
+        fakeCustomSymptomRepository = FakeCustomSymptomRepository()
 
         viewModel = LoggingViewModel(
             dailyLogRepository = fakeDailyLogRepository,
             bbtRepository = fakeBbtRepository,
             lhTestRepository = fakeLhTestRepository,
-            cycleRepository = fakeCycleRepository
+            cycleRepository = fakeCycleRepository,
+            customSymptomRepository = fakeCustomSymptomRepository,
         )
     }
 
@@ -219,6 +224,13 @@ class LoggingViewModelTest {
         assertEquals(FlowIntensityType.SPOTTING, saved?.flowIntensity)
         assertEquals(MoodType.TIRED, saved?.mood)
         assertEquals(setOf("Energy", "Mood", "Cravings"), saved?.symptoms)
+    }
+
+    @Test
+    fun `addCustomSymptom trims whitespace and persists custom symptom`() = runTest {
+        viewModel.addCustomSymptom("  Brain fog  ")
+        advanceUntilIdle()
+        assertEquals(listOf("Brain fog"), fakeCustomSymptomRepository.addedNames)
     }
 
     // ── Test Fakes ────────────────────────────────────────────────────────────
@@ -407,5 +419,14 @@ class LoggingViewModelTest {
             cycleId: String?,
             cycleDay: Int?
         ): Result<LhTest, DataError.Local> = Result.Error(DataError.Local.UNKNOWN)
+    }
+
+    private class FakeCustomSymptomRepository : CustomSymptomRepository {
+        val addedNames = mutableListOf<String>()
+        override fun getCustomSymptoms(userId: String): Flow<List<CustomSymptom>> = flowOf(emptyList())
+        override suspend fun addCustomSymptom(userId: String, name: String): EmptyResult<DataError.Local> {
+            addedNames.add(name)
+            return Result.Success(Unit)
+        }
     }
 }

@@ -224,7 +224,7 @@ fun InteractiveHormoneChartCard(
                 Canvas(
                     modifier = Modifier
                         .fillMaxSize()
-                        .pointerInput(Unit) {
+                        .pointerInput(maxDaySpan) {
                             detectTapGestures { offset ->
                                 val chartLeft = size.width * 0.12f
                                 val chartRight = size.width * 0.92f

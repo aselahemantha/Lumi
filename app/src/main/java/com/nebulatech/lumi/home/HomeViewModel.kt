@@ -24,6 +24,7 @@ import com.nebulatech.lumi.home.components.BbtChartPoint
 import com.nebulatech.lumi.home.components.LogEntryItem
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -49,7 +50,8 @@ class HomeViewModel(
     private val cycleRepository: CycleRepository,
     dailyLogRepository: DailyLogRepository,
     bbtRepository: BbtRepository,
-    lhTestRepository: LhTestRepository
+    lhTestRepository: LhTestRepository,
+    dateFlow: Flow<LocalDate> = currentDateFlow(),
 ) : ViewModel() {
 
     private val userId = RoomUserRepository.DEFAULT_LOCAL_USER_ID
@@ -57,7 +59,7 @@ class HomeViewModel(
     private val _events = Channel<HomeEvent>()
     val events = _events.receiveAsFlow()
 
-    val state: StateFlow<HomeState> = currentDateFlow().flatMapLatest { today ->
+    val state: StateFlow<HomeState> = dateFlow.flatMapLatest { today ->
         combine(
             combine(
                 userRepository.getCurrentUser(),

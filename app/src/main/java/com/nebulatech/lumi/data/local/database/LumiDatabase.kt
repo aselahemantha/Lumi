@@ -13,7 +13,6 @@ import com.nebulatech.lumi.data.local.dao.DailySymptomDao
 import com.nebulatech.lumi.data.local.dao.HealthConditionDao
 import com.nebulatech.lumi.data.local.dao.LhTestDao
 import com.nebulatech.lumi.data.local.dao.NotificationSettingDao
-import com.nebulatech.lumi.data.local.dao.SyncQueueDao
 import com.nebulatech.lumi.data.local.dao.UserDao
 import com.nebulatech.lumi.data.local.dao.UserProfileDao
 import com.nebulatech.lumi.data.local.entity.AppNotificationEntity
@@ -25,7 +24,6 @@ import com.nebulatech.lumi.data.local.entity.DailySymptomEntity
 import com.nebulatech.lumi.data.local.entity.HealthConditionEntity
 import com.nebulatech.lumi.data.local.entity.LhTestEntity
 import com.nebulatech.lumi.data.local.entity.NotificationSettingEntity
-import com.nebulatech.lumi.data.local.entity.SyncQueueEntity
 import com.nebulatech.lumi.data.local.entity.UserEntity
 import com.nebulatech.lumi.data.local.entity.UserProfileEntity
 
@@ -41,10 +39,9 @@ import com.nebulatech.lumi.data.local.entity.UserProfileEntity
         LhTestEntity::class,
         CustomSymptomEntity::class,
         NotificationSettingEntity::class,
-        SyncQueueEntity::class,
         AppNotificationEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 abstract class LumiDatabase : RoomDatabase() {
@@ -58,7 +55,6 @@ abstract class LumiDatabase : RoomDatabase() {
     abstract fun lhTestDao(): LhTestDao
     abstract fun customSymptomDao(): CustomSymptomDao
     abstract fun notificationSettingDao(): NotificationSettingDao
-    abstract fun syncQueueDao(): SyncQueueDao
     abstract fun appNotificationDao(): AppNotificationDao
 
     companion object {
@@ -87,6 +83,12 @@ abstract class LumiDatabase : RoomDatabase() {
         val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `cycles` ADD COLUMN `isMissed` INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DROP TABLE IF EXISTS `sync_queue`")
             }
         }
     }

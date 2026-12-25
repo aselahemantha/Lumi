@@ -88,7 +88,9 @@ class MainActivity : FragmentActivity() {
             )
         )
         setContent {
-            LumiTheme {
+            // Keep explicit light theme until screens migrate from hardcoded light card colors
+            // to MaterialTheme.colorScheme / LumiThemeDefaults.colors.
+            LumiTheme(darkTheme = false) {
                 CompositionLocalProvider(LocalAnalyticsTracker provides analyticsTracker) {
                     val appVm: AppViewModel = koinViewModel()
                     val isExistingUser by appVm.isExistingUser.collectAsStateWithLifecycle()
@@ -204,7 +206,6 @@ class MainActivity : FragmentActivity() {
                         modifier = Modifier.fillMaxSize()
                     ) {
                         composable<OnboardingRoute> {
-                            TrackScreenView(AnalyticsConstants.Screens.ONBOARDING)
                             OnboardingRoot(
                                 onNavigateBack = {
                                     analyticsTracker.trackButtonClick(

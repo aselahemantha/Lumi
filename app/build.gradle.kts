@@ -83,19 +83,10 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
 
-    // Supabase
-    implementation(platform(libs.supabase.bom))
-    implementation(libs.supabase.postgrest)
-    implementation(libs.supabase.auth)
-
-    // WorkManager & Koin WorkManager Integration
-    implementation(libs.androidx.work.runtime.ktx)
-    implementation(libs.koin.androidx.workmanager)
-
     // Biometric Security
     implementation(libs.androidx.biometric)
 
-    // Security & Database Encryption
+    // Database Encryption (security-crypto retained strictly for one-time legacy passphrase migration)
     implementation(libs.androidx.security.crypto)
     implementation(libs.sqlcipher.android)
     implementation(libs.sqlite.ktx)

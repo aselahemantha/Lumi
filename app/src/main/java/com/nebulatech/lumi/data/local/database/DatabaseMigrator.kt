@@ -2,6 +2,7 @@ package com.nebulatech.lumi.data.local.database
 
 import android.content.Context
 import android.util.Log
+import net.zetetic.database.DatabaseErrorHandler
 import net.zetetic.database.sqlcipher.SQLiteDatabase
 import java.io.File
 import java.io.FileInputStream
@@ -15,11 +16,13 @@ object DatabaseMigrator {
     private val HEX_REGEX = Regex("^[0-9a-fA-F]+$")
     private val SQLITE_HEADER = "SQLite format 3\u0000".toByteArray(Charsets.US_ASCII)
 
-    init {
+    private val nativeLibraryLoaded: Boolean by lazy {
         try {
             System.loadLibrary("sqlcipher")
+            true
         } catch (e: UnsatisfiedLinkError) {
             Log.e(TAG, "Failed to load sqlcipher native library", e)
+            false
         }
     }
 
@@ -52,6 +55,9 @@ object DatabaseMigrator {
         require(passphraseHex.matches(HEX_REGEX)) {
             "Database passphrase must be a valid hexadecimal string"
         }
+
+        // Ensure SQLCipher native library is loaded before opening the database
+        nativeLibraryLoaded
 
         Log.i(TAG, "Unencrypted SQLite database detected at ${dbFile.absolutePath}. Starting encryption migration...")
 
@@ -117,6 +123,47 @@ object DatabaseMigrator {
             throw e
         } finally {
             unencryptedDb?.close()
+        }
+    }
+
+    /**
+     * Verifies that an existing encrypted database can be opened with [passphrase].
+     * If decryption fails (for example after an invalidated keystore entry or legacy key format
+     * mismatch), deletes the unreadable database files so Room can initialize a fresh database
+     * instead of crash-looping on startup.
+     */
+    fun verifyEncryptedDatabaseOrReset(context: Context, databaseName: String, passphrase: ByteArray) {
+        val dbFile = context.getDatabasePath(databaseName)
+        if (!dbFile.exists() || isPlaintextDatabase(dbFile)) {
+            return
+        }
+
+        nativeLibraryLoaded
+
+        var testDb: SQLiteDatabase? = null
+        try {
+            testDb = SQLiteDatabase.openDatabase(
+                dbFile.absolutePath,
+                passphrase.copyOf(),
+                null,
+                SQLiteDatabase.OPEN_READONLY,
+                DatabaseErrorHandler { },
+                null,
+            )
+            testDb.rawQuery("SELECT count(*) FROM sqlite_master;", null).use { }
+        } catch (e: Exception) {
+            Log.w(TAG, "Unable to decrypt existing database $databaseName; resetting to avoid crash loop", e)
+            runCatching { testDb?.close() }
+            testDb = null
+            val parentDir = dbFile.parentFile
+            dbFile.delete()
+            if (parentDir != null) {
+                File(parentDir, "$databaseName-wal").delete()
+                File(parentDir, "$databaseName-shm").delete()
+                File(parentDir, "$databaseName-journal").delete()
+            }
+        } finally {
+            runCatching { testDb?.close() }
         }
     }
 }

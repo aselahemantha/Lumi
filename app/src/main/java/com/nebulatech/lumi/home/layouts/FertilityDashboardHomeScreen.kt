@@ -89,6 +89,7 @@ fun FertilityDashboardHomeScreen(
     val tracker = LocalAnalyticsTracker.current
     val context = LocalContext.current
     val loggingState = loggingViewModel?.state?.collectAsStateWithLifecycle()?.value
+    val customSymptomNames = loggingViewModel?.customSymptomNames?.collectAsStateWithLifecycle()?.value.orEmpty()
 
     LaunchedEffect(loggingViewModel) {
         loggingViewModel?.events?.collect { event ->
@@ -231,6 +232,7 @@ fun FertilityDashboardHomeScreen(
         if (showFlowSheet) {
             LogFlowBottomSheet(
                 initialFlow = null,
+                customSymptomNames = customSymptomNames,
                 isSaving = loggingState?.isSaving == true,
                 logForDateProvider = loggingViewModel?.let { vm -> vm::observeLogForDate },
                 onDismissRequest = { showFlowSheet = false },
