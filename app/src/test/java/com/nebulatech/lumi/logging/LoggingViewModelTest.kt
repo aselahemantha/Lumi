@@ -268,7 +268,9 @@ class LoggingViewModelTest {
             symptoms: Set<String>,
             cycleId: String?,
             cycleDay: Int?,
-            cyclePhase: CyclePhase?
+            cyclePhase: CyclePhase?,
+            notes: String?,
+            updateNotes: Boolean,
         ): EmptyResult<DataError.Local> {
             savedFlowLogRecord = SavedFlowRecord(
                 userId, date, flowIntensity, mood, symptoms, cycleId, cycleDay, cyclePhase
@@ -355,6 +357,7 @@ class LoggingViewModelTest {
         ): EmptyResult<DataError.Local> = Result.Success(Unit)
 
         override suspend fun updateCycle(cycle: Cycle): EmptyResult<DataError.Local> = Result.Success(Unit)
+        override suspend fun deleteCycle(userId: String, cycleId: String): EmptyResult<DataError.Local> = Result.Success(Unit)
         override suspend fun syncBaselineWithProfile(
             userId: String,
             cycleLength: Int,

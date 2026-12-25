@@ -39,7 +39,9 @@ interface DailyLogRepository {
         symptoms: Set<String>,
         cycleId: String? = null,
         cycleDay: Int? = null,
-        cyclePhase: CyclePhase? = null
+        cyclePhase: CyclePhase? = null,
+        notes: String? = null,
+        updateNotes: Boolean = false,
     ): EmptyResult<DataError.Local>
     fun getLogsInRange(userId: String, fromDate: LocalDate, toDate: LocalDate): Flow<List<DailyLog>>
     suspend fun getSymptomFrequency(userId: String, days: Int = 30): Result<Map<String, Int>, DataError.Local>
@@ -109,13 +111,21 @@ class RoomDailyLogRepository(
         symptoms: Set<String>,
         cycleId: String?,
         cycleDay: Int?,
-        cyclePhase: CyclePhase?
+        cyclePhase: CyclePhase?,
+        notes: String?,
+        updateNotes: Boolean,
     ): EmptyResult<DataError.Local> {
         return try {
             val dateString = date.toString()
             val existing = dailyLogDao.getLogForDate(userId, dateString)
             val logId = existing?.id ?: UUID.randomUUID().toString()
             val now = Instant.now().toString()
+
+            val effectiveNotes = if (updateNotes) {
+                notes?.trim()?.takeIf { it.isNotEmpty() }
+            } else {
+                existing?.notes
+            }
 
             val log = DailyLog(
                 id = logId,
@@ -126,7 +136,7 @@ class RoomDailyLogRepository(
                 cyclePhase = cyclePhase ?: existing?.cyclePhase?.let { runCatching { CyclePhase.valueOf(it) }.getOrNull() },
                 flowIntensity = flowIntensity,
                 mood = mood,
-                notes = existing?.notes,
+                notes = effectiveNotes,
                 createdAt = existing?.createdAt ?: now,
                 updatedAt = now,
                 isSynced = false

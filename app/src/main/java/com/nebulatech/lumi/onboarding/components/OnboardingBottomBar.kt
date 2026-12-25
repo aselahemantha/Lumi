@@ -30,11 +30,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nebulatech.lumi.R
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 import com.nebulatech.lumi.ui.theme.ManropeFontFamily
-import com.nebulatech.lumi.ui.theme.Primary
-import com.nebulatech.lumi.ui.theme.Outline
-import com.nebulatech.lumi.ui.theme.OutlineVariant
-import com.nebulatech.lumi.ui.theme.SurfaceContainerHighest
 
 @Composable
 fun OnboardingBottomBar(
@@ -43,6 +40,7 @@ fun OnboardingBottomBar(
     isContinueEnabled: Boolean = true,
     modifier: Modifier = Modifier
 ) {
+    val c = LumiThemeDefaults.colors
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -55,9 +53,9 @@ fun OnboardingBottomBar(
         OutlinedButton(
             onClick = onBackClick,
             shape = RoundedCornerShape(100),
-            border = BorderStroke(1.dp, OutlineVariant),
+            border = BorderStroke(1.dp, c.outlineVariant),
             colors = ButtonDefaults.outlinedButtonColors(
-                contentColor = Primary
+                contentColor = c.primary
             ),
             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
         ) {
@@ -80,10 +78,10 @@ fun OnboardingBottomBar(
             enabled = isContinueEnabled,
             shape = RoundedCornerShape(100),
             colors = ButtonDefaults.buttonColors(
-                containerColor = Primary,
+                containerColor = c.primary,
                 contentColor = Color.White,
-                disabledContainerColor = SurfaceContainerHighest,
-                disabledContentColor = Outline.copy(alpha = 0.6f)
+                disabledContainerColor = c.surfaceContainer,
+                disabledContentColor = c.textMuted
             ),
             contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
             elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp)

@@ -27,18 +27,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 import com.nebulatech.lumi.ui.theme.ManropeFontFamily
-import com.nebulatech.lumi.ui.theme.Primary
+import com.nebulatech.lumi.ui.theme.RoseAccent
 import java.time.LocalDate
 import java.time.YearMonth
-import com.nebulatech.lumi.ui.theme.BorderSoft
-import com.nebulatech.lumi.ui.theme.OutlineVariant
-import com.nebulatech.lumi.ui.theme.PrimaryDark
-import com.nebulatech.lumi.ui.theme.RoseAccent
-import com.nebulatech.lumi.ui.theme.RoseTintLight
-import com.nebulatech.lumi.ui.theme.RoseTintMedium
-import com.nebulatech.lumi.ui.theme.TextPrimary
-import com.nebulatech.lumi.ui.theme.TextSubtle
 
 enum class CalendarDayType {
     NORMAL,
@@ -66,10 +59,11 @@ fun MonthlyCalendarCard(
     cells: List<CalendarGridCell> = generateCalendarCells(yearMonth),
     onDayClick: (CalendarGridCell) -> Unit = {}
 ) {
+    val c = LumiThemeDefaults.colors
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = c.cardSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(
@@ -88,7 +82,7 @@ fun MonthlyCalendarCard(
                         fontFamily = ManropeFontFamily,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = TextSubtle,
+                        color = c.textSubtle,
                         modifier = Modifier.width(36.dp),
                         textAlign = TextAlign.Center
                     )
@@ -123,13 +117,14 @@ private fun CalendarCellItem(
     cell: CalendarGridCell,
     onClick: () -> Unit
 ) {
+    val c = LumiThemeDefaults.colors
     val textColor = when {
-        !cell.isCurrentMonth -> OutlineVariant
+        !cell.isCurrentMonth -> c.outlineVariant
         cell.type == CalendarDayType.PERIOD_HEAVY -> Color.White
         cell.type == CalendarDayType.PERIOD_PREDICTED || cell.type == CalendarDayType.PERIOD_MISSED -> RoseAccent
-        cell.type == CalendarDayType.FERTILE_FILLED -> PrimaryDark
-        cell.type == CalendarDayType.OVULATION -> Primary
-        else -> TextPrimary
+        cell.type == CalendarDayType.FERTILE_FILLED -> c.primary
+        cell.type == CalendarDayType.OVULATION -> c.primary
+        else -> c.textPrimary
     }
 
     Box(
@@ -144,7 +139,7 @@ private fun CalendarCellItem(
                     modifier = Modifier
                         .size(36.dp)
                         .clip(CircleShape)
-                        .background(Primary),
+                        .background(c.primary),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -161,7 +156,7 @@ private fun CalendarCellItem(
                     modifier = Modifier
                         .size(36.dp)
                         .clip(CircleShape)
-                        .background(BorderSoft),
+                        .background(c.borderSoft),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -169,18 +164,17 @@ private fun CalendarCellItem(
                         fontFamily = ManropeFontFamily,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = PrimaryDark
+                        color = c.primary
                     )
                 }
             }
             CalendarDayType.PERIOD_PREDICTED -> {
-                // Dashed/faint outline circle — period predicted but unconfirmed
                 Box(
                     modifier = Modifier
                         .size(36.dp)
                         .border(
                             width = 1.5.dp,
-                            color = Primary.copy(alpha = 0.45f),
+                            color = c.primary.copy(alpha = 0.45f),
                             shape = CircleShape
                         ),
                     contentAlignment = Alignment.Center
@@ -195,13 +189,12 @@ private fun CalendarCellItem(
                 }
             }
             CalendarDayType.PERIOD_MISSED -> {
-                // Missed period day outline
                 Box(
                     modifier = Modifier
                         .size(36.dp)
                         .border(
                             width = 1.dp,
-                            color = OutlineVariant,
+                            color = c.outlineVariant,
                             shape = CircleShape
                         ),
                     contentAlignment = Alignment.Center
@@ -219,7 +212,7 @@ private fun CalendarCellItem(
                 Box(
                     modifier = Modifier
                         .size(36.dp)
-                        .border(1.dp, RoseTintMedium, CircleShape),
+                        .border(1.dp, c.roseTintMedium, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -235,7 +228,7 @@ private fun CalendarCellItem(
                     modifier = Modifier
                         .size(36.dp)
                         .clip(CircleShape)
-                        .background(RoseTintLight),
+                        .background(c.roseTintLight),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -243,7 +236,7 @@ private fun CalendarCellItem(
                         fontFamily = ManropeFontFamily,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Primary
+                        color = c.primary
                     )
                 }
             }
@@ -256,8 +249,8 @@ private fun CalendarCellItem(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(RoseTintLight)
-                            .border(1.5.dp, Primary, CircleShape),
+                            .background(c.roseTintLight)
+                            .border(1.5.dp, c.primary, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -265,7 +258,7 @@ private fun CalendarCellItem(
                             fontFamily = ManropeFontFamily,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Primary
+                            color = c.primary
                         )
                     }
 
@@ -274,7 +267,7 @@ private fun CalendarCellItem(
                             .size(6.dp)
                             .align(Alignment.TopEnd)
                             .clip(CircleShape)
-                            .background(Primary)
+                            .background(c.primary)
                     )
                 }
             }

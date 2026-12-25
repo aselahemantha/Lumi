@@ -27,14 +27,14 @@ import com.airbnb.lottie.compose.LottieConstants
 import com.airbnb.lottie.compose.animateLottieCompositionAsState
 import com.airbnb.lottie.compose.rememberLottieComposition
 import com.nebulatech.lumi.R
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 import com.nebulatech.lumi.ui.theme.ManropeFontFamily
-import com.nebulatech.lumi.ui.theme.TextHint
-import com.nebulatech.lumi.ui.theme.TextMuted
 
 @Composable
 fun DeveloperSupportFooter(
     modifier: Modifier = Modifier
 ) {
+    val c = LumiThemeDefaults.colors
     val context = LocalContext.current
 
     val composition by rememberLottieComposition(
@@ -90,7 +90,7 @@ fun DeveloperSupportFooter(
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.2.sp,
-            color = TextMuted
+            color = c.textMuted
         )
 
         Spacer(modifier = Modifier.height(4.dp))
@@ -100,7 +100,7 @@ fun DeveloperSupportFooter(
             fontFamily = ManropeFontFamily,
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
-            color = TextHint
+            color = c.textSubtle
         )
     }
 }

@@ -154,6 +154,7 @@ class InsightsViewModelTest {
         override fun getUserProfileFlow(userId: String): Flow<UserProfile?> = flowOf(null)
         override suspend fun saveUserProfile(profile: UserProfile): EmptyResult<DataError.Local> = Result.Success(Unit)
         override suspend fun updateEmailAndAuth(userId: String, email: String, supabaseUid: String): EmptyResult<DataError.Local> = Result.Success(Unit)
+        override suspend fun updateUserName(userId: String, name: String): EmptyResult<DataError.Local> = Result.Success(Unit)
         override suspend fun clearAllData(): EmptyResult<DataError.Local> = Result.Success(Unit)
     }
 
@@ -171,6 +172,7 @@ class InsightsViewModelTest {
         override suspend fun seedHistoricalCycles(userId: String, currentCycleStartDate: LocalDate, cycleLength: Int, periodDuration: Int, numberOfPastCycles: Int): EmptyResult<DataError.Local> = Result.Success(Unit)
         override suspend fun seedManualHistoricalCycles(userId: String, currentCycleStartDate: LocalDate, pastCycles: List<PastCycleInput>, currentPeriodDuration: Int): EmptyResult<DataError.Local> = Result.Success(Unit)
         override suspend fun updateCycle(cycle: Cycle): EmptyResult<DataError.Local> = Result.Success(Unit)
+        override suspend fun deleteCycle(userId: String, cycleId: String): EmptyResult<DataError.Local> = Result.Success(Unit)
         override suspend fun syncBaselineWithProfile(userId: String, cycleLength: Int, periodDuration: Int): EmptyResult<DataError.Local> = Result.Success(Unit)
         override suspend fun markCurrentCycleAsMissed(userId: String): EmptyResult<DataError.Local> = Result.Success(Unit)
         override fun getCycleDay(userId: String, targetDate: LocalDate): Flow<Int> = flowOf(cycleDay)
@@ -182,7 +184,7 @@ class InsightsViewModelTest {
     private class FakeLogRepo(private val logs: List<DailyLog>) : DailyLogRepository {
         override fun getLogForDate(userId: String, date: LocalDate): Flow<DailyLog?> = flowOf(null)
         override suspend fun getOrCreateLogForDate(userId: String, date: LocalDate, cycleId: String?, cycleDay: Int?, cyclePhase: CyclePhase?): Result<DailyLog, DataError.Local> = Result.Error(DataError.Local.UNKNOWN)
-        override suspend fun saveFlowLog(userId: String, date: LocalDate, flowIntensity: FlowIntensityType?, mood: MoodType?, symptoms: Set<String>, cycleId: String?, cycleDay: Int?, cyclePhase: CyclePhase?): EmptyResult<DataError.Local> = Result.Success(Unit)
+        override suspend fun saveFlowLog(userId: String, date: LocalDate, flowIntensity: FlowIntensityType?, mood: MoodType?, symptoms: Set<String>, cycleId: String?, cycleDay: Int?, cyclePhase: CyclePhase?, notes: String?, updateNotes: Boolean): EmptyResult<DataError.Local> = Result.Success(Unit)
         override fun getLogsInRange(userId: String, fromDate: LocalDate, toDate: LocalDate): Flow<List<DailyLog>> = flowOf(logs)
         override suspend fun getSymptomFrequency(userId: String, days: Int): Result<Map<String, Int>, DataError.Local> = Result.Success(emptyMap())
     }

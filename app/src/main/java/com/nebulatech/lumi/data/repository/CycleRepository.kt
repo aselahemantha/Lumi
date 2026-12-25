@@ -41,6 +41,7 @@ interface CycleRepository {
         currentPeriodDuration: Int
     ): EmptyResult<DataError.Local>
     suspend fun updateCycle(cycle: Cycle): EmptyResult<DataError.Local>
+    suspend fun deleteCycle(userId: String, cycleId: String): EmptyResult<DataError.Local>
     suspend fun syncBaselineWithProfile(
         userId: String,
         cycleLength: Int,
@@ -269,6 +270,31 @@ class RoomCycleRepository(
     override suspend fun updateCycle(cycle: Cycle): EmptyResult<DataError.Local> {
         return try {
             cycleDao.insertOrUpdate(cycle.copy(updatedAt = Instant.now().toString()).toCycleEntity())
+            Result.Success(Unit)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            Result.Error(DataError.Local.UNKNOWN)
+        }
+    }
+
+    override suspend fun deleteCycle(userId: String, cycleId: String): EmptyResult<DataError.Local> {
+        return try {
+            val target = cycleDao.getCycleById(cycleId) ?: return Result.Error(DataError.Local.NOT_FOUND)
+            cycleDao.deleteCycle(cycleId)
+            if (target.isCurrent) {
+                val now = Instant.now().toString()
+                val latestRemaining = cycleDao.getAllCycles(userId).maxByOrNull { it.startDate }
+                if (latestRemaining != null) {
+                    cycleDao.insertOrUpdate(
+                        latestRemaining.copy(
+                            endDate = null,
+                            cycleLength = null,
+                            isCurrent = true,
+                            updatedAt = now,
+                        ),
+                    )
+                }
+            }
             Result.Success(Unit)
         } catch (e: Exception) {
             e.printStackTrace()

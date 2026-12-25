@@ -55,22 +55,14 @@ import com.nebulatech.lumi.R
 import com.nebulatech.lumi.data.model.CycleDefaults
 import com.nebulatech.lumi.onboarding.ManualPastCycle
 import com.nebulatech.lumi.ui.theme.LiterataFontFamily
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 import com.nebulatech.lumi.ui.theme.ManropeFontFamily
-import com.nebulatech.lumi.ui.theme.Primary
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import kotlin.math.round
-import com.nebulatech.lumi.ui.theme.Background
-import com.nebulatech.lumi.ui.theme.BorderSoft
-import com.nebulatech.lumi.ui.theme.RoseTintMedium
-import com.nebulatech.lumi.ui.theme.SurfaceWarm
-import com.nebulatech.lumi.ui.theme.TextHint
-import com.nebulatech.lumi.ui.theme.TextMuted
-import com.nebulatech.lumi.ui.theme.TextPrimary
-import com.nebulatech.lumi.ui.theme.TextSecondary
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -82,6 +74,7 @@ fun ManualPastCyclesBottomSheet(
     onDismissRequest: () -> Unit,
     onSave: (List<ManualPastCycle>?) -> Unit
 ) {
+    val c = LumiThemeDefaults.colors
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val dateFormatter = remember { DateTimeFormatter.ofPattern("MMM dd, yyyy") }
 
@@ -115,7 +108,7 @@ fun ManualPastCyclesBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        containerColor = Background,
+        containerColor = c.background,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
         Column(
@@ -129,7 +122,7 @@ fun ManualPastCyclesBottomSheet(
                 fontFamily = LiterataFontFamily,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
-                color = Primary
+                color = c.primary
             )
 
             Spacer(modifier = Modifier.height(4.dp))
@@ -139,7 +132,7 @@ fun ManualPastCyclesBottomSheet(
                 fontFamily = ManropeFontFamily,
                 fontSize = 13.sp,
                 lineHeight = 19.sp,
-                color = TextMuted
+                color = c.textMuted
             )
 
             Spacer(modifier = Modifier.height(18.dp))
@@ -209,8 +202,8 @@ fun ManualPastCyclesBottomSheet(
                         .fillMaxWidth()
                         .height(48.dp),
                     shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.5.dp, Primary.copy(alpha = 0.6f)),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Primary)
+                    border = BorderStroke(1.5.dp, c.primary.copy(alpha = 0.6f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = c.primary)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -220,7 +213,7 @@ fun ManualPastCyclesBottomSheet(
                             imageVector = Icons.Default.Add,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp),
-                            tint = Primary
+                            tint = c.primary
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
@@ -228,7 +221,7 @@ fun ManualPastCyclesBottomSheet(
                             fontFamily = ManropeFontFamily,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Primary
+                            color = c.primary
                         )
                     }
                 }
@@ -241,7 +234,7 @@ fun ManualPastCyclesBottomSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(RoseTintMedium)
+                    .background(c.roseTintMedium)
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -254,7 +247,7 @@ fun ManualPastCyclesBottomSheet(
                     fontFamily = ManropeFontFamily,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = TextMuted
+                    color = c.textMuted
                 )
                 Text(
                     text = stringResource(
@@ -265,7 +258,7 @@ fun ManualPastCyclesBottomSheet(
                     fontFamily = ManropeFontFamily,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Primary
+                    color = c.primary
                 )
             }
 
@@ -281,7 +274,7 @@ fun ManualPastCyclesBottomSheet(
                     .fillMaxWidth()
                     .height(52.dp),
                 shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Primary)
+                colors = ButtonDefaults.buttonColors(containerColor = c.primary)
             ) {
                 Text(
                     text = stringResource(R.string.save_past_cycles_avg, currentAvgCycleLength),
@@ -305,7 +298,7 @@ fun ManualPastCyclesBottomSheet(
                     fontFamily = ManropeFontFamily,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = TextMuted
+                    color = c.textMuted
                 )
             }
 
@@ -324,20 +317,20 @@ fun ManualPastCyclesBottomSheet(
             }
 
             val lumiDatePickerColors = DatePickerDefaults.colors(
-                containerColor = SurfaceWarm,
-                titleContentColor = Primary,
-                headlineContentColor = Primary,
-                weekdayContentColor = TextMuted,
-                subheadContentColor = TextSecondary,
-                yearContentColor = TextPrimary,
-                currentYearContentColor = Primary,
+                containerColor = c.surfaceWarm,
+                titleContentColor = c.primary,
+                headlineContentColor = c.primary,
+                weekdayContentColor = c.textMuted,
+                subheadContentColor = c.textSecondary,
+                yearContentColor = c.textPrimary,
+                currentYearContentColor = c.primary,
                 selectedYearContentColor = Color.White,
-                selectedYearContainerColor = Primary,
-                dayContentColor = TextPrimary,
+                selectedYearContainerColor = c.primary,
+                dayContentColor = c.textPrimary,
                 selectedDayContentColor = Color.White,
-                selectedDayContainerColor = Primary,
-                todayContentColor = Primary,
-                todayDateBorderColor = Primary
+                selectedDayContainerColor = c.primary,
+                todayContentColor = c.primary,
+                todayDateBorderColor = c.primary
             )
 
             DatePickerDialog(
@@ -372,7 +365,7 @@ fun ManualPastCyclesBottomSheet(
                             }
                             activeDatePickerIndex = null
                         },
-                        colors = ButtonDefaults.textButtonColors(contentColor = Primary)
+                        colors = ButtonDefaults.textButtonColors(contentColor = c.primary)
                     ) {
                         Text(stringResource(R.string.ok_button), fontFamily = ManropeFontFamily, fontWeight = FontWeight.Bold)
                     }
@@ -380,7 +373,7 @@ fun ManualPastCyclesBottomSheet(
                 dismissButton = {
                     TextButton(
                         onClick = { activeDatePickerIndex = null },
-                        colors = ButtonDefaults.textButtonColors(contentColor = TextMuted)
+                        colors = ButtonDefaults.textButtonColors(contentColor = c.textMuted)
                     ) {
                         Text(stringResource(R.string.cancel_button), fontFamily = ManropeFontFamily)
                     }
@@ -406,10 +399,11 @@ private fun PastCycleInputCard(
     onDurationChange: (Int) -> Unit,
     onRemoveClick: (() -> Unit)? = null
 ) {
+    val c = LumiThemeDefaults.colors
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = c.cardSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(
@@ -427,7 +421,7 @@ private fun PastCycleInputCard(
                     fontFamily = LiterataFontFamily,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Primary
+                    color = c.primary
                 )
 
                 if (onRemoveClick != null) {
@@ -438,7 +432,7 @@ private fun PastCycleInputCard(
                         Icon(
                             imageVector = Icons.Outlined.DeleteOutline,
                             contentDescription = stringResource(R.string.remove_cycle_desc),
-                            tint = TextHint,
+                            tint = c.textMuted,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -451,10 +445,10 @@ private fun PastCycleInputCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(BorderStroke(1.dp, BorderSoft), RoundedCornerShape(12.dp))
+                    .border(BorderStroke(1.dp, c.borderSoft), RoundedCornerShape(12.dp))
                     .clip(RoundedCornerShape(12.dp))
                     .clickable { onDateClick() }
-                    .background(SurfaceWarm)
+                    .background(c.surfaceWarm)
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -463,7 +457,7 @@ private fun PastCycleInputCard(
                     Icon(
                         imageVector = Icons.Default.DateRange,
                         contentDescription = null,
-                        tint = Primary,
+                        tint = c.primary,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -472,7 +466,7 @@ private fun PastCycleInputCard(
                         fontFamily = ManropeFontFamily,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium,
-                        color = TextPrimary
+                        color = c.textPrimary
                     )
                 }
 
@@ -481,7 +475,7 @@ private fun PastCycleInputCard(
                     fontFamily = ManropeFontFamily,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Primary
+                    color = c.primary
                 )
             }
 
@@ -523,10 +517,11 @@ private fun MiniCounterBox(
     modifier: Modifier = Modifier,
     unit: String = stringResource(R.string.days_unit)
 ) {
+    val c = LumiThemeDefaults.colors
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(SurfaceWarm)
+            .background(c.surfaceWarm)
             .padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -534,7 +529,7 @@ private fun MiniCounterBox(
             text = label,
             fontFamily = ManropeFontFamily,
             fontSize = 11.sp,
-            color = TextMuted
+            color = c.textMuted
         )
 
         Spacer(modifier = Modifier.height(4.dp))
@@ -551,7 +546,7 @@ private fun MiniCounterBox(
                 Icon(
                     imageVector = Icons.Default.Remove,
                     contentDescription = stringResource(R.string.decrease_desc),
-                    tint = Primary,
+                    tint = c.primary,
                     modifier = Modifier.size(14.dp)
                 )
             }
@@ -561,7 +556,7 @@ private fun MiniCounterBox(
                 fontFamily = ManropeFontFamily,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
-                color = TextPrimary
+                color = c.textPrimary
             )
 
             IconButton(
@@ -571,7 +566,7 @@ private fun MiniCounterBox(
                 Icon(
                     imageVector = Icons.Default.Add,
                     contentDescription = stringResource(R.string.increase_desc),
-                    tint = Primary,
+                    tint = c.primary,
                     modifier = Modifier.size(14.dp)
                 )
             }

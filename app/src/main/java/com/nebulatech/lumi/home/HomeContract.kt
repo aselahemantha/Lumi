@@ -1,6 +1,7 @@
 package com.nebulatech.lumi.home
 
 import com.nebulatech.lumi.data.model.CyclePhase
+import com.nebulatech.lumi.data.model.LhTest
 
 import com.nebulatech.lumi.home.components.BbtChartPoint
 import com.nebulatech.lumi.home.components.DayItem
@@ -32,6 +33,9 @@ data class HomeState(
     val todaysLogs: List<LogEntryItem> = emptyList(),
     val todayBbtTemperature: String? = null,
     val bbtChartPoints: List<BbtChartPoint> = emptyList(),
+    val preferredTempUnit: String = "F",
+    val ovulationConfirmationText: String? = null,
+    val recentLhTests: List<LhTest> = emptyList(),
     val mostFrequentSymptom: String? = null,
     val todaysSymptomNames: Set<String> = emptySet(),
     val fertilityDescription: String = ""

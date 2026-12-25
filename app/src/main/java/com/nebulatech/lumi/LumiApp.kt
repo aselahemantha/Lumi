@@ -2,6 +2,7 @@ package com.nebulatech.lumi
 
 import android.app.Application
 import com.nebulatech.lumi.calendar.CalendarViewModel
+import com.nebulatech.lumi.core.AppPreferences
 import com.nebulatech.lumi.di.analyticsModule
 import com.nebulatech.lumi.di.databaseModule
 import com.nebulatech.lumi.home.HomeViewModel
@@ -23,8 +24,8 @@ val appModule = module {
     viewModelOf(::OnboardingViewModel)
     viewModel { HomeViewModel(get(), get(), get(), get(), get()) }
     viewModelOf(::LoggingViewModel)
-    viewModelOf(::ProfileViewModel)
-    viewModel { CalendarViewModel(get(), get(), get()) }
+    viewModel { ProfileViewModel(get(), get(), get(), get(), get(), get(), get(), androidContext()) }
+    viewModel { CalendarViewModel(get(), get(), get(), get(), get()) }
     viewModel { InsightsViewModel(get(), get(), get()) }
     viewModelOf(::NotificationCenterViewModel)
 }
@@ -32,6 +33,7 @@ val appModule = module {
 class LumiApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        AppPreferences.init(this)
         startKoin {
             androidContext(this@LumiApp)
             modules(
@@ -44,7 +46,7 @@ class LumiApp : Application() {
         // Initialize Android Notification Channels across all categories
         LumiNotificationChannels.createChannels(this)
 
-        // Schedule exact alarms for daily reflections, morning BBT, and cycle alerts
+        // Schedule reboot-safe WorkManager reminders using configured times
         LumiNotificationScheduler.scheduleAllReminders(this)
     }
 }

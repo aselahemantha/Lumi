@@ -20,7 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.nebulatech.lumi.ui.components.shimmerEffect
-import com.nebulatech.lumi.ui.theme.Background
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 
 @Composable
 fun HomeScreenSkeleton(
@@ -28,6 +28,7 @@ fun HomeScreenSkeleton(
     selectedTab: HomeTab = HomeTab.TODAY,
     onTabSelected: (HomeTab) -> Unit = {}
 ) {
+    val c = LumiThemeDefaults.colors
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
@@ -58,7 +59,7 @@ fun HomeScreenSkeleton(
                 onTabSelected = onTabSelected
             )
         },
-        containerColor = Background
+        containerColor = c.background
     ) { innerPadding ->
         Column(
             modifier = Modifier

@@ -1,6 +1,7 @@
 package com.nebulatech.lumi.insights.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,11 +30,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nebulatech.lumi.R
 import com.nebulatech.lumi.ui.theme.LiterataFontFamily
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 import com.nebulatech.lumi.ui.theme.ManropeFontFamily
-import com.nebulatech.lumi.ui.theme.Primary
-import com.nebulatech.lumi.ui.theme.RoseTintLight
-import com.nebulatech.lumi.ui.theme.TextMuted
-import com.nebulatech.lumi.ui.theme.TextSecondary
 
 data class CycleHistoryItem(
     val month: String,
@@ -44,18 +42,37 @@ data class CycleHistoryItem(
 @Composable
 fun CycleAtAGlanceSection(
     cycles: List<CycleHistoryItem> = emptyList(),
-    modifier: Modifier = Modifier
+    onManageClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
+    val c = LumiThemeDefaults.colors
     Column(modifier = modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.cycle_at_a_glance),
-            fontFamily = ManropeFontFamily,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.sp,
-            color = TextMuted,
-            modifier = Modifier.padding(bottom = 12.dp, start = 4.dp)
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 12.dp, start = 4.dp, end = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.cycle_at_a_glance),
+                fontFamily = ManropeFontFamily,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp,
+                color = c.textMuted,
+            )
+            if (onManageClick != null) {
+                Text(
+                    text = "Manage",
+                    fontFamily = ManropeFontFamily,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = c.primary,
+                    modifier = Modifier.clickable(onClick = onManageClick),
+                )
+            }
+        }
 
         Row(
             modifier = Modifier
@@ -67,7 +84,7 @@ fun CycleAtAGlanceSection(
                 Card(
                     modifier = Modifier.width(140.dp),
                     shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = RoseTintLight),
+                    colors = CardDefaults.cardColors(containerColor = c.roseTintLight),
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
                     Column(
@@ -80,7 +97,7 @@ fun CycleAtAGlanceSection(
                             fontFamily = ManropeFontFamily,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
-                            color = TextSecondary
+                            color = c.textSecondary
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Row(verticalAlignment = Alignment.Bottom) {
@@ -89,14 +106,14 @@ fun CycleAtAGlanceSection(
                                 fontFamily = LiterataFontFamily,
                                 fontSize = 28.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Primary
+                                color = c.primary
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = stringResource(R.string.days_unit),
                                 fontFamily = ManropeFontFamily,
                                 fontSize = 14.sp,
-                                color = TextSecondary,
+                                color = c.textSecondary,
                                 modifier = Modifier.padding(bottom = 4.dp)
                             )
                         }
@@ -105,7 +122,7 @@ fun CycleAtAGlanceSection(
                             Icon(
                                 imageVector = Icons.Outlined.Check,
                                 contentDescription = null,
-                                tint = Primary,
+                                tint = c.primary,
                                 modifier = Modifier.padding(end = 4.dp).height(14.dp)
                             )
                             Text(
@@ -113,7 +130,7 @@ fun CycleAtAGlanceSection(
                                 fontFamily = ManropeFontFamily,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = Primary
+                                color = c.primary
                             )
                         }
                     }

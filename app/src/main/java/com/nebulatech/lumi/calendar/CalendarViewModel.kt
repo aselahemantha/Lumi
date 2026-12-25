@@ -10,8 +10,10 @@ import com.nebulatech.lumi.data.model.CycleDefaults
 import com.nebulatech.lumi.data.model.CyclePhase
 import com.nebulatech.lumi.data.model.DailyLog
 import com.nebulatech.lumi.data.model.FlowIntensityType
+import com.nebulatech.lumi.data.repository.BbtRepository
 import com.nebulatech.lumi.data.repository.CycleRepository
 import com.nebulatech.lumi.data.repository.DailyLogRepository
+import com.nebulatech.lumi.data.repository.LhTestRepository
 import com.nebulatech.lumi.data.repository.RoomUserRepository
 import com.nebulatech.lumi.data.repository.UserRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -31,18 +33,28 @@ class CalendarViewModel(
     private val userRepository: UserRepository,
     private val cycleRepository: CycleRepository,
     private val dailyLogRepository: DailyLogRepository,
+    private val bbtRepository: BbtRepository,
+    private val lhTestRepository: LhTestRepository,
     dateFlow: Flow<LocalDate> = currentDateFlow(),
 ) : ViewModel() {
 
     private val userId = RoomUserRepository.DEFAULT_LOCAL_USER_ID
     private val selectedYearMonth = MutableStateFlow(YearMonth.now())
     private val selectedDateFlow = MutableStateFlow<LocalDate?>(null)
+    private val isEditingFlow = MutableStateFlow(false)
 
     val state: StateFlow<CalendarState> = combine(
         selectedYearMonth,
         dateFlow,
         selectedDateFlow,
-    ) { ym, today, selectedDate -> Triple(ym, today, selectedDate) }.flatMapLatest { (ym, today, selectedDate) ->
+        isEditingFlow,
+    ) { ym, today, selectedDate, isEditing ->
+        listOf<Any?>(ym, today, selectedDate, isEditing)
+    }.flatMapLatest { tuple ->
+        val ym = tuple[0] as YearMonth
+        val today = tuple[1] as LocalDate
+        val selectedDate = tuple[2] as LocalDate?
+        val isEditing = tuple[3] as Boolean
         val startOfMonth = ym.atDay(1).minusDays(7)
         val endOfMonth = ym.atEndOfMonth().plusDays(7)
 
@@ -51,7 +63,11 @@ class CalendarViewModel(
                 userRepository.getCurrentUser(),
                 cycleRepository.getAllCycles(userId),
                 dailyLogRepository.getLogsInRange(userId, startOfMonth, endOfMonth),
-            ) { user, cycles, logs -> Triple(user, cycles, logs) },
+                bbtRepository.getBbtInRange(userId, startOfMonth, endOfMonth),
+                lhTestRepository.getLhTestsInRange(userId, startOfMonth, endOfMonth),
+            ) { user, cycles, logs, bbtReadings, lhTests ->
+                listOf<Any?>(user, cycles, logs, bbtReadings, lhTests)
+            },
             combine(
                 cycleRepository.getAverageCycleLength(userId),
                 cycleRepository.getAveragePeriodLength(userId),
@@ -59,10 +75,36 @@ class CalendarViewModel(
             ) { avgCycleLength, avgPeriodLength, currentPhase ->
                 Triple(avgCycleLength, avgPeriodLength, currentPhase)
             },
-        ) { (user, cycles, logs), (avgCycleLength, avgPeriodLength, currentPhase) ->
+        ) { base, (avgCycleLength, avgPeriodLength, currentPhase) ->
+            val user = base[0] as com.nebulatech.lumi.data.model.User?
+            @Suppress("UNCHECKED_CAST")
+            val cycles = base[1] as List<Cycle>
+            @Suppress("UNCHECKED_CAST")
+            val logs = base[2] as List<DailyLog>
+            @Suppress("UNCHECKED_CAST")
+            val bbtReadings = base[3] as List<com.nebulatech.lumi.data.model.BbtReading>
+            @Suppress("UNCHECKED_CAST")
+            val lhTests = base[4] as List<com.nebulatech.lumi.data.model.LhTest>
+
             val cycleDay = calculateCycleDay(cycles, today)
             val logsMap = logs.associateBy { it.logDate }
+            val bbtMap = bbtReadings.associateBy { it.readingDate }
+            val lhMap = lhTests.associateBy { it.testDate }
             val cells = buildCalendarGrid(ym, today, cycles, logsMap, avgCycleLength, avgPeriodLength)
+
+            val selectedDetail = selectedDate?.let { date ->
+                val dateStr = date.toString()
+                val log = logsMap[dateStr]
+                val type = deriveDayType(date, today, log, cycles, avgCycleLength, avgPeriodLength)
+                SelectedDayDetail(
+                    date = date,
+                    dayType = type,
+                    log = log,
+                    bbt = bbtMap[dateStr],
+                    lhTest = lhMap[dateStr],
+                    isFuture = date.isAfter(today),
+                )
+            }
 
             val daysDiff = avgCycleLength - cycleDay
             val isOverdue = (currentPhase == CyclePhase.PERIOD_PREDICTED || currentPhase == CyclePhase.PERIOD_MISSED) && cycleDay > avgCycleLength
@@ -100,6 +142,8 @@ class CalendarViewModel(
                 isLoading = false,
                 selectedYearMonth = ym,
                 selectedDate = selectedDate,
+                selectedDayDetail = selectedDetail,
+                isEditingSelectedDay = isEditing,
                 gridCells = cells,
                 currentPhase = currentPhase,
                 phaseDisplayName = displayName,
@@ -125,10 +169,16 @@ class CalendarViewModel(
             is CalendarAction.ChangeMonth -> selectedYearMonth.value = action.yearMonth
             is CalendarAction.SelectDay -> {
                 if (action.day.isCurrentMonth) {
+                    isEditingFlow.value = false
                     selectedDateFlow.value = action.day.date ?: selectedYearMonth.value.atDay(action.day.dayNumber)
                 }
             }
-            CalendarAction.DismissSelectedDay -> selectedDateFlow.value = null
+            CalendarAction.OpenEditorForSelectedDay -> isEditingFlow.value = true
+            CalendarAction.CloseEditor -> isEditingFlow.value = false
+            CalendarAction.DismissSelectedDay -> {
+                isEditingFlow.value = false
+                selectedDateFlow.value = null
+            }
         }
     }
 

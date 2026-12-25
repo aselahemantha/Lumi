@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nebulatech.lumi.R
 import com.nebulatech.lumi.analytics.AnalyticsConstants
 import com.nebulatech.lumi.analytics.LocalAnalyticsTracker
+import com.nebulatech.lumi.calendar.components.CalendarDaySummaryBottomSheet
 import com.nebulatech.lumi.calendar.components.CalendarLegend
 import com.nebulatech.lumi.calendar.components.CycleStatusBannerCard
 import com.nebulatech.lumi.calendar.components.MonthlyCalendarCard
@@ -52,17 +53,16 @@ import com.nebulatech.lumi.logging.LoggingEvent
 import com.nebulatech.lumi.logging.LoggingViewModel
 import com.nebulatech.lumi.ui.theme.LiterataFontFamily
 import com.nebulatech.lumi.ui.theme.LumiTheme
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 import org.koin.androidx.compose.koinViewModel
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import com.nebulatech.lumi.ui.theme.Background
-import com.nebulatech.lumi.ui.theme.TextPrimary
-import com.nebulatech.lumi.ui.theme.TextStrong
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarScreen(modifier: Modifier = Modifier, onTabSelected: (HomeTab) -> Unit = {}) {
+    val c = LumiThemeDefaults.colors
     val calendarVm: CalendarViewModel = koinViewModel()
     val loggingVm: LoggingViewModel = koinViewModel()
     val state by calendarVm.state.collectAsStateWithLifecycle()
@@ -98,7 +98,7 @@ fun CalendarScreen(modifier: Modifier = Modifier, onTabSelected: (HomeTab) -> Un
                 onTabSelected = onTabSelected,
             )
         },
-        containerColor = Background,
+        containerColor = c.background,
     ) { innerPadding ->
         if (state.isLoading) {
             com.nebulatech.lumi.calendar.components.CalendarScreenSkeleton(
@@ -127,7 +127,7 @@ fun CalendarScreen(modifier: Modifier = Modifier, onTabSelected: (HomeTab) -> Un
                         fontFamily = LiterataFontFamily,
                         fontSize = 28.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
+                        color = c.textPrimary,
                     )
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -143,7 +143,7 @@ fun CalendarScreen(modifier: Modifier = Modifier, onTabSelected: (HomeTab) -> Un
                             Icon(
                                 imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowLeft,
                                 contentDescription = stringResource(R.string.previous_month_desc),
-                                tint = TextStrong,
+                                tint = c.textStrong,
                                 modifier = Modifier.size(24.dp),
                             )
                         }
@@ -160,7 +160,7 @@ fun CalendarScreen(modifier: Modifier = Modifier, onTabSelected: (HomeTab) -> Un
                             Icon(
                                 imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                                 contentDescription = stringResource(R.string.next_month_desc),
-                                tint = TextStrong,
+                                tint = c.textStrong,
                                 modifier = Modifier.size(24.dp),
                             )
                         }
@@ -176,17 +176,8 @@ fun CalendarScreen(modifier: Modifier = Modifier, onTabSelected: (HomeTab) -> Un
                             buttonName = AnalyticsConstants.Buttons.CALENDAR_DAY_CLICK,
                             screenName = AnalyticsConstants.Screens.CALENDAR,
                         )
-                        val clickedDate = cell.date ?: state.selectedYearMonth.atDay(cell.dayNumber)
                         if (cell.isCurrentMonth) {
-                            if (clickedDate.isAfter(LocalDate.now())) {
-                                Toast.makeText(
-                                    context,
-                                    "You can only log entries for today or past dates",
-                                    Toast.LENGTH_SHORT,
-                                ).show()
-                            } else {
-                                calendarVm.onAction(CalendarAction.SelectDay(cell))
-                            }
+                            calendarVm.onAction(CalendarAction.SelectDay(cell))
                         }
                     },
                 )
@@ -224,21 +215,31 @@ fun CalendarScreen(modifier: Modifier = Modifier, onTabSelected: (HomeTab) -> Un
             }
         }
 
-        state.selectedDate?.let { selectedDate ->
+        val detail = state.selectedDayDetail
+        if (detail != null && !state.isEditingSelectedDay) {
+            CalendarDaySummaryBottomSheet(
+                detail = detail,
+                onDismissRequest = { calendarVm.onAction(CalendarAction.DismissSelectedDay) },
+                onEditLogClick = { calendarVm.onAction(CalendarAction.OpenEditorForSelectedDay) },
+            )
+        } else if (detail != null && state.isEditingSelectedDay) {
             LogFlowBottomSheet(
-                initialDate = selectedDate,
+                initialDate = detail.date,
                 initialFlow = null,
                 customSymptomNames = customSymptomNames,
                 logForDateProvider = loggingVm::observeLogForDate,
+                onAddCustomSymptom = loggingVm::addCustomSymptom,
                 isSaving = loggingState.isSaving,
-                onDismissRequest = { calendarVm.onAction(CalendarAction.DismissSelectedDay) },
-                onSaveLog = { date, flow, symptoms, mood ->
+                onDismissRequest = { calendarVm.onAction(CalendarAction.CloseEditor) },
+                onSaveLog = { date, flow, symptoms, mood, notes ->
                     loggingVm.onAction(
                         LoggingAction.SaveFlowLog(
                             flow = flow,
                             mood = mood,
                             symptoms = symptoms,
                             logDate = date,
+                            notes = notes,
+                            updateNotes = true,
                         ),
                     )
                 },

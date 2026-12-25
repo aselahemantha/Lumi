@@ -38,6 +38,7 @@ interface NotificationRepository {
     suspend fun deleteNotification(id: String): EmptyResult<DataError.Local>
     fun getSettingsFlow(userId: String): Flow<List<NotificationSettingEntity>>
     suspend fun updateSetting(userId: String, type: String, isEnabled: Boolean): EmptyResult<DataError.Local>
+    suspend fun updateSettingTime(userId: String, type: String, hour: Int, minute: Int): EmptyResult<DataError.Local>
     suspend fun toggleAllSettings(userId: String, isEnabled: Boolean): EmptyResult<DataError.Local>
 }
 
@@ -139,6 +140,38 @@ class RoomNotificationRepository(
                 )
                 notificationSettingDao.insertOrUpdate(newSetting)
             }
+            Result.Success(Unit)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            Result.Error(DataError.Local.UNKNOWN)
+        }
+
+    override suspend fun updateSettingTime(
+        userId: String,
+        type: String,
+        hour: Int,
+        minute: Int,
+    ): EmptyResult<DataError.Local> =
+        try {
+            val now = Instant.now().toString()
+            val safeHour = hour.coerceIn(0, 23)
+            val safeMinute = minute.coerceIn(0, 59)
+            val existing = notificationSettingDao.getSettingByType(userId, type)
+            val entity = existing?.copy(
+                reminderHour = safeHour,
+                reminderMinute = safeMinute,
+                updatedAt = now,
+            ) ?: NotificationSettingEntity(
+                id = UUID.randomUUID().toString(),
+                userId = userId,
+                reminderType = type,
+                isEnabled = true,
+                reminderHour = safeHour,
+                reminderMinute = safeMinute,
+                daysBefore = if (type == "PERIOD_START") 2 else null,
+                updatedAt = now,
+            )
+            notificationSettingDao.insertOrUpdate(entity)
             Result.Success(Unit)
         } catch (e: Exception) {
             e.printStackTrace()

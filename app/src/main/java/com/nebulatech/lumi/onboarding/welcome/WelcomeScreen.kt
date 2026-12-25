@@ -21,10 +21,11 @@ import androidx.compose.ui.unit.dp
 import com.nebulatech.lumi.R
 import com.nebulatech.lumi.onboarding.components.HeroImageCard
 import com.nebulatech.lumi.onboarding.components.OnboardingHeader
-import com.nebulatech.lumi.ui.theme.TextPrimary
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 
 @Composable
 fun WelcomeScreen(name: String, onNameChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    val c = LumiThemeDefaults.colors
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -70,10 +71,10 @@ fun WelcomeScreen(name: String, onNameChange: (String) -> Unit, modifier: Modifi
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
                     unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
                     cursorColor = MaterialTheme.colorScheme.primary,
-                    focusedTextColor = TextPrimary,
-                    unfocusedTextColor = TextPrimary,
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White,
+                    focusedTextColor = c.textPrimary,
+                    unfocusedTextColor = c.textPrimary,
+                    focusedContainerColor = c.cardSurface,
+                    unfocusedContainerColor = c.cardSurface,
                 ),
                 modifier = Modifier.fillMaxWidth(),
             )

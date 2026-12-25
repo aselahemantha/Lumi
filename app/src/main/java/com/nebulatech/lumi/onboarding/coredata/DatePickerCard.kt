@@ -43,20 +43,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nebulatech.lumi.R
 import com.nebulatech.lumi.ui.theme.LiterataFontFamily
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 import com.nebulatech.lumi.ui.theme.ManropeFontFamily
-import com.nebulatech.lumi.ui.theme.Primary
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-import com.nebulatech.lumi.ui.theme.BorderSoft
-import com.nebulatech.lumi.ui.theme.DividerSubtle
-import com.nebulatech.lumi.ui.theme.RoseTintLight
-import com.nebulatech.lumi.ui.theme.SurfaceWarm
-import com.nebulatech.lumi.ui.theme.TextMuted
-import com.nebulatech.lumi.ui.theme.TextPrimary
-import com.nebulatech.lumi.ui.theme.TextSecondary
-import com.nebulatech.lumi.ui.theme.TextSubtle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,11 +58,12 @@ fun DatePickerCard(
     modifier: Modifier = Modifier,
     periodDuration: Int = 5
 ) {
+    val c = LumiThemeDefaults.colors
     val showDatePicker = remember { mutableStateOf(false) }
     val dateFormatter = remember { DateTimeFormatter.ofPattern("MMM dd, yyyy") }
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = c.cardSurface),
         shape = RoundedCornerShape(24.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = modifier.fillMaxWidth()
@@ -85,14 +78,14 @@ fun DatePickerCard(
                 fontFamily = LiterataFontFamily,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
-                color = Primary
+                color = c.primary
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = stringResource(R.string.last_period_subtitle),
                 fontFamily = ManropeFontFamily,
                 fontSize = 14.sp,
-                color = TextMuted
+                color = c.textMuted
             )
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -101,12 +94,12 @@ fun DatePickerCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .border(
-                        BorderStroke(1.dp, BorderSoft),
+                        BorderStroke(1.dp, c.borderSoft),
                         RoundedCornerShape(16.dp)
                     )
                     .clip(RoundedCornerShape(16.dp))
                     .clickable { showDatePicker.value = true }
-                    .background(SurfaceWarm)
+                    .background(c.surfaceWarm)
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -118,7 +111,7 @@ fun DatePickerCard(
                     Icon(
                         imageVector = Icons.Default.DateRange,
                         contentDescription = null,
-                        tint = Primary,
+                        tint = c.primary,
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
@@ -126,20 +119,20 @@ fun DatePickerCard(
                         fontFamily = ManropeFontFamily,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = TextPrimary
+                        color = c.textPrimary
                     )
                 }
                 Icon(
                     imageVector = Icons.Default.KeyboardArrowDown,
                     contentDescription = null,
-                    tint = TextSubtle,
+                    tint = c.textSubtle,
                     modifier = Modifier.size(20.dp)
                 )
             }
 
             HorizontalDivider(
                 modifier = Modifier.padding(vertical = 16.dp),
-                color = DividerSubtle
+                color = c.dividerSubtle
             )
 
             // Horizontal calendar strip highlighting the entire period duration
@@ -169,9 +162,9 @@ fun DatePickerCard(
                             fontFamily = ManropeFontFamily,
                             fontSize = 11.sp,
                             color = when {
-                                isPeriodStart -> Primary
-                                isPeriodDay -> Primary.copy(alpha = 0.85f)
-                                else -> TextSubtle
+                                isPeriodStart -> c.primary
+                                isPeriodDay -> c.primary.copy(alpha = 0.85f)
+                                else -> c.textSubtle
                             },
                             fontWeight = if (isPeriodDay) FontWeight.Bold else FontWeight.Normal
                         )
@@ -183,20 +176,20 @@ fun DatePickerCard(
                                 .clickable { onDateSelected(day) }
                                 .background(
                                     color = when {
-                                        isPeriodStart -> Primary
-                                        isPeriodDay -> RoseTintLight
-                                        else -> SurfaceWarm
+                                        isPeriodStart -> c.primary
+                                        isPeriodDay -> c.roseTintLight
+                                        else -> c.surfaceWarm
                                     }
                                 )
                                 .then(
                                     when {
                                         isPeriodStart -> Modifier
                                         isPeriodDay -> Modifier.border(
-                                            BorderStroke(1.dp, Primary.copy(alpha = 0.35f)),
+                                            BorderStroke(1.dp, c.primary.copy(alpha = 0.35f)),
                                             CircleShape
                                         )
                                         else -> Modifier.border(
-                                            BorderStroke(1.dp, BorderSoft),
+                                            BorderStroke(1.dp, c.borderSoft),
                                             CircleShape
                                         )
                                     }
@@ -209,8 +202,8 @@ fun DatePickerCard(
                                 fontSize = 13.sp,
                                 color = when {
                                     isPeriodStart -> Color.White
-                                    isPeriodDay -> Primary
-                                    else -> TextPrimary
+                                    isPeriodDay -> c.primary
+                                    else -> c.textPrimary
                                 },
                                 fontWeight = if (isPeriodDay) FontWeight.Bold else FontWeight.Normal
                             )
@@ -231,20 +224,20 @@ fun DatePickerCard(
         )
 
         val lumiDatePickerColors = DatePickerDefaults.colors(
-            containerColor = SurfaceWarm,
-            titleContentColor = Primary,
-            headlineContentColor = Primary,
-            weekdayContentColor = TextMuted,
-            subheadContentColor = TextSecondary,
-            yearContentColor = TextPrimary,
-            currentYearContentColor = Primary,
+            containerColor = c.surfaceWarm,
+            titleContentColor = c.primary,
+            headlineContentColor = c.primary,
+            weekdayContentColor = c.textMuted,
+            subheadContentColor = c.textSecondary,
+            yearContentColor = c.textPrimary,
+            currentYearContentColor = c.primary,
             selectedYearContentColor = Color.White,
-            selectedYearContainerColor = Primary,
-            dayContentColor = TextPrimary,
+            selectedYearContainerColor = c.primary,
+            dayContentColor = c.textPrimary,
             selectedDayContentColor = Color.White,
-            selectedDayContainerColor = Primary,
-            todayContentColor = Primary,
-            todayDateBorderColor = Primary
+            selectedDayContainerColor = c.primary,
+            todayContentColor = c.primary,
+            todayDateBorderColor = c.primary
         )
 
         DatePickerDialog(
@@ -260,7 +253,7 @@ fun DatePickerCard(
                         }
                         showDatePicker.value = false
                     },
-                    colors = ButtonDefaults.textButtonColors(contentColor = Primary)
+                    colors = ButtonDefaults.textButtonColors(contentColor = c.primary)
                 ) {
                     Text(
                         text = stringResource(R.string.ok_button),
@@ -273,7 +266,7 @@ fun DatePickerCard(
             dismissButton = {
                 TextButton(
                     onClick = { showDatePicker.value = false },
-                    colors = ButtonDefaults.textButtonColors(contentColor = TextMuted)
+                    colors = ButtonDefaults.textButtonColors(contentColor = c.textMuted)
                 ) {
                     Text(
                         text = stringResource(R.string.cancel_button),

@@ -16,7 +16,9 @@ sealed interface LoggingAction {
         val flow: FlowIntensity?,
         val mood: MoodItem?,
         val symptoms: Set<String>,
-        val logDate: LocalDate = LocalDate.now()
+        val logDate: LocalDate = LocalDate.now(),
+        val notes: String? = null,
+        val updateNotes: Boolean = false,
     ) : LoggingAction
 
     /** Triggered by LogBBTBottomSheet.onSaveReading */

@@ -41,16 +41,15 @@ import com.nebulatech.lumi.insights.components.InteractiveHormoneChartCard
 import com.nebulatech.lumi.insights.components.LearnArticlesSection
 import com.nebulatech.lumi.ui.theme.LiterataFontFamily
 import com.nebulatech.lumi.ui.theme.LumiTheme
-import com.nebulatech.lumi.ui.theme.Primary
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 import org.koin.androidx.compose.koinViewModel
-import com.nebulatech.lumi.ui.theme.Background
-import com.nebulatech.lumi.ui.theme.TextStrong
 
 @Composable
 fun InsightsTopBar(
     modifier: Modifier = Modifier,
     onNotificationClick: () -> Unit = {}
 ) {
+    val c = LumiThemeDefaults.colors
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -64,14 +63,14 @@ fun InsightsTopBar(
             fontFamily = LiterataFontFamily,
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
-            color = Primary
+            color = c.primary
         )
 
         IconButton(onClick = onNotificationClick) {
             Icon(
                 imageVector = Icons.Outlined.Notifications,
                 contentDescription = stringResource(R.string.notifications_desc),
-                tint = TextStrong,
+                tint = c.textStrong,
                 modifier = Modifier.size(24.dp)
             )
         }
@@ -84,6 +83,7 @@ fun InsightsScreen(
     onTabSelected: (HomeTab) -> Unit = {},
     onNotificationClick: () -> Unit = {}
 ) {
+    val c = LumiThemeDefaults.colors
     val viewModel: InsightsViewModel = koinViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val tracker = LocalAnalyticsTracker.current
@@ -97,7 +97,7 @@ fun InsightsScreen(
                 onTabSelected = onTabSelected
             )
         },
-        containerColor = Background
+        containerColor = c.background
     ) { innerPadding ->
         if (state.isLoading) {
             com.nebulatech.lumi.insights.components.InsightsScreenSkeleton(
@@ -136,7 +136,8 @@ fun InsightsScreen(
 
                 // 3. Cycle At A Glance (Room cycles history)
                 CycleAtAGlanceSection(
-                    cycles = state.cycleHistory
+                    cycles = state.cycleHistory,
+                    onManageClick = { onTabSelected(HomeTab.PROFILE) },
                 )
 
                 // 4. Learn Section (Online Cloud Sync banner)

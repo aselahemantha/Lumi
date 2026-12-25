@@ -52,28 +52,22 @@ import androidx.compose.ui.unit.sp
 import com.nebulatech.lumi.BuildConfig
 import com.nebulatech.lumi.R
 import com.nebulatech.lumi.ui.theme.LiterataFontFamily
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 import com.nebulatech.lumi.ui.theme.ManropeFontFamily
-import com.nebulatech.lumi.ui.theme.Primary
-import com.nebulatech.lumi.ui.theme.Background
-import com.nebulatech.lumi.ui.theme.DividerSubtle
-import com.nebulatech.lumi.ui.theme.RoseTintLight
-import com.nebulatech.lumi.ui.theme.RoseTintMedium
-import com.nebulatech.lumi.ui.theme.TextMuted
-import com.nebulatech.lumi.ui.theme.TextPrimary
-import com.nebulatech.lumi.ui.theme.TextSecondary
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HelpCenterBottomSheet(
     onDismissRequest: () -> Unit
 ) {
+    val c = LumiThemeDefaults.colors
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val context = LocalContext.current
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        containerColor = Background,
+        containerColor = c.background,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
         Column(
@@ -91,13 +85,13 @@ fun HelpCenterBottomSheet(
                     modifier = Modifier
                         .size(42.dp)
                         .clip(CircleShape)
-                        .background(RoseTintMedium),
+                        .background(c.roseTintMedium),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
                         contentDescription = null,
-                        tint = Primary,
+                        tint = c.primary,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -108,13 +102,13 @@ fun HelpCenterBottomSheet(
                         fontFamily = LiterataFontFamily,
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Primary
+                        color = c.primary
                     )
                     Text(
                         text = stringResource(R.string.help_center_subtitle),
                         fontFamily = ManropeFontFamily,
                         fontSize = 12.sp,
-                        color = TextMuted
+                        color = c.textMuted
                     )
                 }
             }
@@ -127,7 +121,7 @@ fun HelpCenterBottomSheet(
                 fontFamily = LiterataFontFamily,
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
-                color = Primary
+                color = c.primary
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -135,7 +129,7 @@ fun HelpCenterBottomSheet(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
+                colors = CardDefaults.cardColors(containerColor = c.cardSurface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
             ) {
                 Column(
@@ -149,25 +143,25 @@ fun HelpCenterBottomSheet(
                         answer = "Lumi uses a biological cycle model combined with your personal historical data, basal body temperature shifts, and LH test logs. As you log consecutive cycles, predictions calibrate specifically to your body."
                     )
 
-                    HorizontalDivider(color = DividerSubtle, thickness = 1.dp)
+                    HorizontalDivider(color = c.dividerSubtle, thickness = 1.dp)
 
                     FaqAccordionItem(
                         question = "When is the best time to log BBT (Basal Body Temperature)?",
                         answer = "Take your temperature immediately upon waking, before getting out of bed or moving around. Consistent morning timing gives the cleanest thermal shift confirmation after ovulation."
                     )
 
-                    HorizontalDivider(color = DividerSubtle, thickness = 1.dp)
+                    HorizontalDivider(color = c.dividerSubtle, thickness = 1.dp)
 
                     FaqAccordionItem(
                         question = "Is my reproductive data shared or sold?",
                         answer = "Never. Lumi is built on a local-first privacy model with end-to-end encryption. Your cycle, mood, and intimate health logs are stored securely on your device."
                     )
 
-                    HorizontalDivider(color = DividerSubtle, thickness = 1.dp)
+                    HorizontalDivider(color = c.dividerSubtle, thickness = 1.dp)
 
                     FaqAccordionItem(
                         question = "How do I share my cycle data with my OB-GYN?",
-                        answer = "Go to Profile → App Settings → Data Privacy & Export and tap 'Export Health Summary (CSV)'. This generates a standardized report you can email or print for medical appointments."
+                        answer = "Go to Profile → App Settings → Data Privacy & Export and tap 'Export Clinical PDF Report' or 'Export Health Summary (CSV)'. This generates a standardized report you can email or print for medical appointments."
                     )
                 }
             }
@@ -178,7 +172,7 @@ fun HelpCenterBottomSheet(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = RoseTintLight),
+                colors = CardDefaults.cardColors(containerColor = c.roseTintLight),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Column(
@@ -190,7 +184,7 @@ fun HelpCenterBottomSheet(
                         Icon(
                             imageVector = Icons.Outlined.QuestionAnswer,
                             contentDescription = null,
-                            tint = Primary,
+                            tint = c.primary,
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -199,7 +193,7 @@ fun HelpCenterBottomSheet(
                             fontFamily = LiterataFontFamily,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Primary
+                            color = c.primary
                         )
                     }
 
@@ -210,7 +204,7 @@ fun HelpCenterBottomSheet(
                         fontFamily = ManropeFontFamily,
                         fontSize = 13.sp,
                         lineHeight = 18.sp,
-                        color = TextSecondary
+                        color = c.textSecondary
                     )
 
                     Spacer(modifier = Modifier.height(14.dp))
@@ -221,7 +215,7 @@ fun HelpCenterBottomSheet(
                             .fillMaxWidth()
                             .height(46.dp),
                         shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Primary)
+                        colors = ButtonDefaults.buttonColors(containerColor = c.primary)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
@@ -251,6 +245,7 @@ private fun FaqAccordionItem(
     question: String,
     answer: String
 ) {
+    val c = LumiThemeDefaults.colors
     var isExpanded by remember { mutableStateOf(false) }
 
     Column(
@@ -269,14 +264,14 @@ private fun FaqAccordionItem(
                 fontFamily = ManropeFontFamily,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = TextPrimary,
+                color = c.textPrimary,
                 modifier = Modifier.weight(1f)
             )
 
             Icon(
                 imageVector = Icons.Outlined.ExpandMore,
                 contentDescription = null,
-                tint = Primary,
+                tint = c.primary,
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -288,7 +283,7 @@ private fun FaqAccordionItem(
                 fontFamily = ManropeFontFamily,
                 fontSize = 13.sp,
                 lineHeight = 19.sp,
-                color = TextMuted
+                color = c.textMuted
             )
         }
     }

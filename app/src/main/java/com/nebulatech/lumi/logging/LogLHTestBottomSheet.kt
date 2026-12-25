@@ -1,7 +1,10 @@
 package com.nebulatech.lumi.logging
 
+import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,8 +25,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CameraAlt
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -51,29 +54,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
 import com.nebulatech.lumi.R
 import com.nebulatech.lumi.analytics.AnalyticsConstants
 import com.nebulatech.lumi.analytics.LocalAnalyticsTracker
 import com.nebulatech.lumi.analytics.TrackScreenView
 import com.nebulatech.lumi.ui.theme.LiterataFontFamily
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 import com.nebulatech.lumi.ui.theme.ManropeFontFamily
-import com.nebulatech.lumi.ui.theme.Primary
-import com.nebulatech.lumi.ui.theme.BorderSoft
-import com.nebulatech.lumi.ui.theme.DividerSubtle
-import com.nebulatech.lumi.ui.theme.OutlineVariant
-import com.nebulatech.lumi.ui.theme.RoseTintLightest
-import com.nebulatech.lumi.ui.theme.SuccessGreen
-import com.nebulatech.lumi.ui.theme.SurfaceContainerLow
-import com.nebulatech.lumi.ui.theme.SurfaceSoft
-import com.nebulatech.lumi.ui.theme.TextHint
-import com.nebulatech.lumi.ui.theme.TextPrimary
-import com.nebulatech.lumi.ui.theme.TextSecondary
-import com.nebulatech.lumi.ui.theme.TextStrong
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -81,11 +76,11 @@ import java.io.File
 
 enum class LHIntensity(
     val title: String,
-    val description: String
+    val description: String,
 ) {
     LOW("Low", "Test line is lighter than control"),
     HIGH("High", "Test line is as dark as control"),
-    PEAK("Peak", "Test line is darker than control")
+    PEAK("Peak", "Test line is darker than control"),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -95,8 +90,9 @@ fun LogLHTestBottomSheet(
     onSaveResult: (LHIntensity, String, String?) -> Unit = { _, _, _ -> },
     isSaving: Boolean = false,
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
+    val c = LumiThemeDefaults.colors
     val tracker = LocalAnalyticsTracker.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -105,6 +101,18 @@ fun LogLHTestBottomSheet(
     var selectedIntensity by remember { mutableStateOf(LHIntensity.HIGH) }
     var testBrand by remember { mutableStateOf("") }
     var photoLocalPath by remember { mutableStateOf<String?>(null) }
+    var pendingCameraPath by remember { mutableStateOf<String?>(null) }
+
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture(),
+    ) { success ->
+        if (success && pendingCameraPath != null) {
+            photoLocalPath = pendingCameraPath
+        } else {
+            pendingCameraPath?.let { runCatching { File(it).delete() } }
+        }
+        pendingCameraPath = null
+    }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent(),
@@ -116,9 +124,7 @@ fun LogLHTestBottomSheet(
                         val dir = File(context.filesDir, "lh_strips").apply { mkdirs() }
                         val destFile = File(dir, "lh_${System.currentTimeMillis()}.jpg")
                         context.contentResolver.openInputStream(uri)?.use { input ->
-                            destFile.outputStream().use { output ->
-                                input.copyTo(output)
-                            }
+                            destFile.outputStream().use { output -> input.copyTo(output) }
                         }
                         if (destFile.exists() && destFile.length() > 0) destFile.absolutePath else null
                     }.getOrNull()
@@ -128,10 +134,19 @@ fun LogLHTestBottomSheet(
         }
     }
 
+    val previewBitmap = remember(photoLocalPath) {
+        photoLocalPath?.let { path ->
+            runCatching {
+                val opts = BitmapFactory.Options().apply { inSampleSize = 4 }
+                BitmapFactory.decodeFile(path, opts)?.asImageBitmap()
+            }.getOrNull()
+        }
+    }
+
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        containerColor = Color.White,
+        containerColor = c.cardSurface,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         dragHandle = {
             Box(
@@ -140,29 +155,28 @@ fun LogLHTestBottomSheet(
                     .width(40.dp)
                     .height(4.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(OutlineVariant)
+                    .background(c.outlineVariant),
             )
         },
-        modifier = modifier
+        modifier = modifier,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp, vertical = 8.dp)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberScrollState()),
         ) {
-            // Header Row: Log LH Test + Close Button
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = stringResource(R.string.log_lh_test_title),
                     fontFamily = LiterataFontFamily,
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Primary
+                    color = c.primary,
                 )
 
                 IconButton(
@@ -172,27 +186,26 @@ fun LogLHTestBottomSheet(
                     },
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(SurfaceContainerLow)
-                        .size(36.dp)
+                        .background(c.surfaceContainerLow)
+                        .size(36.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Close,
                         contentDescription = stringResource(R.string.close_desc),
-                        tint = TextStrong,
-                        modifier = Modifier.size(18.dp)
+                        tint = c.textStrong,
+                        modifier = Modifier.size(18.dp),
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Section 1: Test Result Intensity
             Text(
                 text = stringResource(R.string.test_result_intensity_label),
                 fontFamily = ManropeFontFamily,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
-                color = TextStrong
+                color = c.textStrong,
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -200,27 +213,26 @@ fun LogLHTestBottomSheet(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 LHIntensity.entries.forEach { intensity ->
                     val isSelected = selectedIntensity == intensity
-
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { selectedIntensity = intensity },
                         shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(
-                            containerColor = if (isSelected) RoseTintLightest else Color.White
+                            containerColor = if (isSelected) c.roseTintLightest else c.cardSurface,
                         ),
-                        border = androidx.compose.foundation.BorderStroke(
+                        border = BorderStroke(
                             width = if (isSelected) 1.5.dp else 1.dp,
-                            color = if (isSelected) Primary else BorderSoft
+                            color = if (isSelected) c.primary else c.borderSoft,
                         ),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 14.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
@@ -228,14 +240,14 @@ fun LogLHTestBottomSheet(
                                     fontFamily = LiterataFontFamily,
                                     fontSize = 20.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = TextPrimary
+                                    color = c.textPrimary,
                                 )
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = intensity.description,
                                     fontFamily = ManropeFontFamily,
                                     fontSize = 13.sp,
-                                    color = TextSecondary
+                                    color = c.textSecondary,
                                 )
                             }
 
@@ -243,9 +255,9 @@ fun LogLHTestBottomSheet(
                                 selected = isSelected,
                                 onClick = { selectedIntensity = intensity },
                                 colors = RadioButtonDefaults.colors(
-                                    selectedColor = Primary,
-                                    unselectedColor = OutlineVariant
-                                )
+                                    selectedColor = c.primary,
+                                    unselectedColor = c.outlineVariant,
+                                ),
                             )
                         }
                     }
@@ -254,17 +266,14 @@ fun LogLHTestBottomSheet(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Section 2: Test Brand (Optional)
             Text(
                 text = stringResource(R.string.test_brand_optional_label),
                 fontFamily = ManropeFontFamily,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
-                color = TextStrong
+                color = c.textStrong,
             )
-
             Spacer(modifier = Modifier.height(8.dp))
-
             OutlinedTextField(
                 value = testBrand,
                 onValueChange = { testBrand = it },
@@ -273,104 +282,118 @@ fun LogLHTestBottomSheet(
                         text = stringResource(R.string.test_brand_placeholder),
                         fontFamily = ManropeFontFamily,
                         fontSize = 14.sp,
-                        color = TextHint
+                        color = c.textSubtle,
                     )
                 },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Primary,
-                    unfocusedBorderColor = BorderSoft,
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White
+                    focusedBorderColor = c.primary,
+                    unfocusedBorderColor = c.borderSoft,
+                    focusedContainerColor = c.cardSurface,
+                    unfocusedContainerColor = c.cardSurface,
+                    focusedTextColor = c.textPrimary,
+                    unfocusedTextColor = c.textPrimary,
                 ),
-                singleLine = true
+                singleLine = true,
             )
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Section 3: Test Strip Photo
             Text(
                 text = stringResource(R.string.test_strip_photo_label),
                 fontFamily = ManropeFontFamily,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
-                color = TextStrong
+                color = c.textStrong,
             )
-
             Spacer(modifier = Modifier.height(8.dp))
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(90.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(if (photoLocalPath != null) RoseTintLightest else SurfaceSoft)
-                    .border(
-                        width = 1.dp,
-                        color = if (photoLocalPath != null) Primary else OutlineVariant,
-                        shape = RoundedCornerShape(16.dp)
+            if (previewBitmap != null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(110.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .border(1.5.dp, c.primary, RoundedCornerShape(16.dp)),
+                ) {
+                    Image(
+                        bitmap = previewBitmap,
+                        contentDescription = "Captured LH test strip",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
                     )
-                    .clickable { photoPickerLauncher.launch("image/*") },
-                contentAlignment = Alignment.Center
-            ) {
-                if (photoLocalPath != null) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.CheckCircle,
-                            contentDescription = null,
-                            tint = SuccessGreen,
-                            modifier = Modifier.size(22.dp),
-                        )
-                        Text(
-                            text = "Strip photo attached",
-                            fontFamily = ManropeFontFamily,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = TextPrimary,
-                            modifier = Modifier.weight(1f),
-                        )
-                        IconButton(onClick = { photoLocalPath = null }) {
-                            Icon(
-                                imageVector = Icons.Outlined.Close,
-                                contentDescription = "Remove photo",
-                                tint = TextSecondary,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    }
-                } else {
-                    Box(
+                    IconButton(
+                        onClick = { photoLocalPath = null },
                         modifier = Modifier
-                            .size(44.dp)
+                            .align(Alignment.TopEnd)
+                            .padding(6.dp)
+                            .size(30.dp)
                             .clip(CircleShape)
-                            .background(BorderSoft),
-                        contentAlignment = Alignment.Center
+                            .background(Color.Black.copy(alpha = 0.55f)),
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.CameraAlt,
-                            contentDescription = stringResource(R.string.take_photo_desc),
-                            tint = Primary,
-                            modifier = Modifier.size(22.dp)
+                            imageVector = Icons.Outlined.Close,
+                            contentDescription = "Remove photo",
+                            tint = Color.White,
+                            modifier = Modifier.size(16.dp),
                         )
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            runCatching {
+                                val dir = File(context.filesDir, "lh_strips").apply { mkdirs() }
+                                val file = File(dir, "lh_${System.currentTimeMillis()}.jpg")
+                                pendingCameraPath = file.absolutePath
+                                val uri = FileProvider.getUriForFile(
+                                    context,
+                                    "${context.packageName}.fileprovider",
+                                    file,
+                                )
+                                cameraLauncher.launch(uri)
+                            }
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(52.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, c.outlineVariant),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = c.primary),
+                    ) {
+                        Icon(Icons.Outlined.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Take Photo", fontFamily = ManropeFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    }
+
+                    OutlinedButton(
+                        onClick = { photoPickerLauncher.launch("image/*") },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(52.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, c.outlineVariant),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = c.primary),
+                    ) {
+                        Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Gallery", fontFamily = ManropeFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     }
                 }
             }
 
             Spacer(modifier = Modifier.height(20.dp))
-
-            HorizontalDivider(color = DividerSubtle)
-
+            HorizontalDivider(color = c.dividerSubtle)
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Bottom Buttons Row: Cancel & Save Result
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 OutlinedButton(
                     onClick = onDismissRequest,
@@ -378,14 +401,14 @@ fun LogLHTestBottomSheet(
                         .weight(1f)
                         .height(52.dp),
                     shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Primary),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Primary)
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = c.primary),
+                    border = BorderStroke(1.dp, c.primary),
                 ) {
                     Text(
                         text = stringResource(R.string.cancel_button),
                         fontFamily = ManropeFontFamily,
                         fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
                     )
                 }
 
@@ -403,14 +426,14 @@ fun LogLHTestBottomSheet(
                         .weight(1f)
                         .height(52.dp),
                     shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Primary)
+                    colors = ButtonDefaults.buttonColors(containerColor = c.primary),
                 ) {
                     Text(
                         text = stringResource(R.string.save_result_button),
                         fontFamily = ManropeFontFamily,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = Color.White,
                     )
                 }
             }

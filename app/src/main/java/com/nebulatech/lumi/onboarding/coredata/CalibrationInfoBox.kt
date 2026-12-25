@@ -31,10 +31,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nebulatech.lumi.R
 import com.nebulatech.lumi.ui.theme.LiterataFontFamily
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 import com.nebulatech.lumi.ui.theme.ManropeFontFamily
-import com.nebulatech.lumi.ui.theme.Primary
-import com.nebulatech.lumi.ui.theme.RoseTintLight
-import com.nebulatech.lumi.ui.theme.TextSecondary
 
 @Composable
 fun CalibrationInfoBox(
@@ -42,11 +40,12 @@ fun CalibrationInfoBox(
     onEnterManuallyClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val c = LumiThemeDefaults.colors
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
-            .background(RoseTintLight)
+            .background(c.roseTintLight)
             .padding(18.dp)
     ) {
         Row(
@@ -57,13 +56,13 @@ fun CalibrationInfoBox(
                 modifier = Modifier
                     .size(38.dp)
                     .clip(CircleShape)
-                    .background(Color.White),
+                    .background(c.cardSurface),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Outlined.AutoAwesome,
                     contentDescription = null,
-                    tint = Primary,
+                    tint = c.primary,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -74,7 +73,7 @@ fun CalibrationInfoBox(
                     fontFamily = LiterataFontFamily,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Primary
+                    color = c.primary
                 )
 
                 Spacer(modifier = Modifier.height(4.dp))
@@ -88,7 +87,7 @@ fun CalibrationInfoBox(
                     fontFamily = ManropeFontFamily,
                     fontSize = 13.sp,
                     lineHeight = 19.sp,
-                    color = TextSecondary
+                    color = c.textSecondary
                 )
             }
         }
@@ -100,7 +99,7 @@ fun CalibrationInfoBox(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(14.dp))
-                .background(Color.White)
+                .background(c.cardSurface)
                 .clickable { onEnterManuallyClick() }
                 .padding(horizontal = 14.dp, vertical = 11.dp)
         ) {
@@ -116,7 +115,7 @@ fun CalibrationInfoBox(
                     Icon(
                         imageVector = Icons.Outlined.EditCalendar,
                         contentDescription = null,
-                        tint = Primary,
+                        tint = c.primary,
                         modifier = Modifier.size(17.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -129,14 +128,14 @@ fun CalibrationInfoBox(
                         fontFamily = ManropeFontFamily,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Primary
+                        color = c.primary
                     )
                 }
 
                 Icon(
                     imageVector = Icons.AutoMirrored.Outlined.ArrowForward,
                     contentDescription = null,
-                    tint = Primary,
+                    tint = c.primary,
                     modifier = Modifier.size(15.dp)
                 )
             }

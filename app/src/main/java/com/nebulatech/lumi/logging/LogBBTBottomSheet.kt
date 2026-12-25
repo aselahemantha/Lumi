@@ -52,18 +52,9 @@ import com.nebulatech.lumi.analytics.AnalyticsConstants
 import com.nebulatech.lumi.analytics.LocalAnalyticsTracker
 import com.nebulatech.lumi.analytics.TrackScreenView
 import com.nebulatech.lumi.ui.theme.LiterataFontFamily
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 import com.nebulatech.lumi.ui.theme.ManropeFontFamily
-import com.nebulatech.lumi.ui.theme.Primary
-import com.nebulatech.lumi.ui.theme.BorderSoft
 import com.nebulatech.lumi.ui.theme.DestructiveRed
-import com.nebulatech.lumi.ui.theme.DividerSubtle
-import com.nebulatech.lumi.ui.theme.OutlineVariant
-import com.nebulatech.lumi.ui.theme.RoseTintLight
-import com.nebulatech.lumi.ui.theme.RoseTintLightest
-import com.nebulatech.lumi.ui.theme.RoseTintMedium
-import com.nebulatech.lumi.ui.theme.TextPrimary
-import com.nebulatech.lumi.ui.theme.TextSecondary
-import com.nebulatech.lumi.ui.theme.TextStrong
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -78,6 +69,7 @@ fun LogBBTBottomSheet(
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     modifier: Modifier = Modifier
 ) {
+    val c = LumiThemeDefaults.colors
     val tracker = LocalAnalyticsTracker.current
     TrackScreenView("log_bbt_sheet")
 
@@ -98,7 +90,7 @@ fun LogBBTBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        containerColor = Color.White,
+        containerColor = c.cardSurface,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         dragHandle = {
             Box(
@@ -107,7 +99,7 @@ fun LogBBTBottomSheet(
                     .width(40.dp)
                     .height(4.dp)
                     .clip(RoundedCornerShape(2.dp))
-                    .background(OutlineVariant)
+                    .background(c.outlineVariant)
             )
         },
         modifier = modifier
@@ -129,7 +121,7 @@ fun LogBBTBottomSheet(
                     fontFamily = LiterataFontFamily,
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Primary
+                    color = c.primary
                 )
 
                 IconButton(
@@ -141,7 +133,7 @@ fun LogBBTBottomSheet(
                     Icon(
                         imageVector = Icons.Outlined.Close,
                         contentDescription = stringResource(R.string.close_desc),
-                        tint = TextStrong,
+                        tint = c.textStrong,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -154,7 +146,7 @@ fun LogBBTBottomSheet(
                 text = displayTimeText,
                 fontFamily = ManropeFontFamily,
                 fontSize = 13.sp,
-                color = TextSecondary
+                color = c.textSecondary
             )
 
             Spacer(modifier = Modifier.height(4.dp))
@@ -167,14 +159,14 @@ fun LogBBTBottomSheet(
                         fontFamily = LiterataFontFamily,
                         fontSize = 44.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Primary
+                        color = c.primary
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Box(
                         modifier = Modifier
                             .padding(bottom = 6.dp)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(RoseTintLight)
+                            .background(c.roseTintLight)
                             .clickable {
                                 val numeric = tempValue.toDoubleOrNull()
                                 if (tempUnit == "F") {
@@ -202,7 +194,7 @@ fun LogBBTBottomSheet(
                             fontFamily = LiterataFontFamily,
                             fontSize = 24.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Primary
+                            color = c.primary
                         )
                     }
                 }
@@ -212,7 +204,7 @@ fun LogBBTBottomSheet(
                     modifier = Modifier
                         .width(140.dp)
                         .height(2.dp)
-                        .background(if (validationError != null) DestructiveRed else RoseTintMedium)
+                        .background(if (validationError != null) DestructiveRed else c.roseTintMedium)
                 )
 
                 validationError?.let { error ->
@@ -244,11 +236,11 @@ fun LogBBTBottomSheet(
                         .clickable { disturbedSleep = !disturbedSleep },
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = if (isSleepSelected) RoseTintLightest else Color.White
+                        containerColor = if (isSleepSelected) c.roseTintLightest else c.surfaceSoft
                     ),
                     border = androidx.compose.foundation.BorderStroke(
                         width = if (isSleepSelected) 1.5.dp else 1.dp,
-                        color = if (isSleepSelected) Primary else BorderSoft
+                        color = if (isSleepSelected) c.primary else c.borderSoft
                     ),
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
@@ -262,7 +254,7 @@ fun LogBBTBottomSheet(
                         Icon(
                             imageVector = Icons.Outlined.ModeNight,
                             contentDescription = null,
-                            tint = if (isSleepSelected) Primary else TextStrong,
+                            tint = if (isSleepSelected) c.primary else c.textStrong,
                             modifier = Modifier.size(22.dp)
                         )
                         Spacer(modifier = Modifier.height(6.dp))
@@ -271,7 +263,7 @@ fun LogBBTBottomSheet(
                             fontFamily = ManropeFontFamily,
                             fontSize = 12.sp,
                             fontWeight = if (isSleepSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isSleepSelected) Primary else TextStrong
+                            color = if (isSleepSelected) c.primary else c.textStrong
                         )
                     }
                 }
@@ -285,11 +277,11 @@ fun LogBBTBottomSheet(
                         .clickable { feverIllness = !feverIllness },
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = if (isFeverSelected) RoseTintLightest else Color.White
+                        containerColor = if (isFeverSelected) c.roseTintLightest else c.surfaceSoft
                     ),
                     border = androidx.compose.foundation.BorderStroke(
                         width = if (isFeverSelected) 1.5.dp else 1.dp,
-                        color = if (isFeverSelected) Primary else BorderSoft
+                        color = if (isFeverSelected) c.primary else c.borderSoft
                     ),
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
@@ -303,7 +295,7 @@ fun LogBBTBottomSheet(
                         Icon(
                             imageVector = Icons.Outlined.Sick,
                             contentDescription = null,
-                            tint = if (isFeverSelected) Primary else TextStrong,
+                            tint = if (isFeverSelected) c.primary else c.textStrong,
                             modifier = Modifier.size(22.dp)
                         )
                         Spacer(modifier = Modifier.height(6.dp))
@@ -312,7 +304,7 @@ fun LogBBTBottomSheet(
                             fontFamily = ManropeFontFamily,
                             fontSize = 12.sp,
                             fontWeight = if (isFeverSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isFeverSelected) Primary else TextStrong
+                            color = if (isFeverSelected) c.primary else c.textStrong
                         )
                     }
                 }
@@ -344,7 +336,7 @@ fun LogBBTBottomSheet(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            HorizontalDivider(color = DividerSubtle)
+            HorizontalDivider(color = c.dividerSubtle)
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -374,7 +366,7 @@ fun LogBBTBottomSheet(
                     .fillMaxWidth()
                     .height(52.dp),
                 shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Primary)
+                colors = ButtonDefaults.buttonColors(containerColor = c.primary)
             ) {
                 Text(
                     text = stringResource(R.string.save_reading_button),
@@ -396,6 +388,7 @@ private fun BBTNumpad(
     onDotClick: () -> Unit,
     onBackspaceClick: () -> Unit
 ) {
+    val c = LumiThemeDefaults.colors
     val rows = listOf(
         listOf("1", "2", "3"),
         listOf("4", "5", "6"),
@@ -431,7 +424,7 @@ private fun BBTNumpad(
                             Icon(
                                 imageVector = Icons.AutoMirrored.Outlined.Backspace,
                                 contentDescription = stringResource(R.string.delete_desc),
-                                tint = TextStrong,
+                                tint = c.textStrong,
                                 modifier = Modifier.size(24.dp)
                             )
                         } else {
@@ -440,7 +433,7 @@ private fun BBTNumpad(
                                 fontFamily = LiterataFontFamily,
                                 fontSize = 28.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = TextPrimary,
+                                color = c.textPrimary,
                                 textAlign = TextAlign.Center
                             )
                         }

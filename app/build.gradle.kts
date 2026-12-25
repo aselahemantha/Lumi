@@ -86,6 +86,9 @@ dependencies {
     // Biometric Security
     implementation(libs.androidx.biometric)
 
+    // WorkManager for persistent reboot-safe reminder scheduling
+    implementation(libs.androidx.work.runtime.ktx)
+
     // Database Encryption (security-crypto retained strictly for one-time legacy passphrase migration)
     implementation(libs.androidx.security.crypto)
     implementation(libs.sqlcipher.android)

@@ -8,7 +8,10 @@ import androidx.compose.material.icons.outlined.Thermostat
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nebulatech.lumi.core.AppPreferences
 import com.nebulatech.lumi.core.currentDateFlow
+import com.nebulatech.lumi.data.analysis.OvulationConfirmationMethod
+import com.nebulatech.lumi.data.analysis.OvulationDetector
 import com.nebulatech.lumi.data.model.BbtReading
 import com.nebulatech.lumi.data.model.Cycle
 import com.nebulatech.lumi.data.model.CyclePhase
@@ -41,7 +44,9 @@ private data class TodayLogsData(
     val bbtReading: BbtReading?,
     val lhTest: LhTest?,
     val recentBbtReadings: List<BbtReading>,
-    val recentDailyLogs: List<DailyLog>
+    val recentDailyLogs: List<DailyLog>,
+    val recentLhTests: List<LhTest>,
+    val preferredTempUnit: String,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -72,13 +77,30 @@ class HomeViewModel(
                 cycleRepository.getCurrentPhase(userId, today)
             ) { avgCycle, avgPeriod, phase -> Triple(avgCycle, avgPeriod, phase) },
             combine(
-                dailyLogRepository.getLogForDate(userId, today),
-                bbtRepository.getBbtForDate(userId, today),
-                lhTestRepository.getLhTestForDate(userId, today),
-                bbtRepository.getBbtInRange(userId, today.minusDays(35), today),
-                dailyLogRepository.getLogsInRange(userId, today.minusDays(30), today)
-            ) { dailyLog, bbtReading, lhTest, recentBbtReadings, recentDailyLogs ->
-                TodayLogsData(dailyLog, bbtReading, lhTest, recentBbtReadings, recentDailyLogs)
+                combine(
+                    dailyLogRepository.getLogForDate(userId, today),
+                    bbtRepository.getBbtForDate(userId, today),
+                    lhTestRepository.getLhTestForDate(userId, today),
+                ) { dailyLog, bbtReading, lhTest -> Triple(dailyLog, bbtReading, lhTest) },
+                combine(
+                    bbtRepository.getBbtInRange(userId, today.minusDays(35), today),
+                    dailyLogRepository.getLogsInRange(userId, today.minusDays(30), today),
+                    lhTestRepository.getLhTestsInRange(userId, today.minusDays(35), today),
+                    AppPreferences.temperatureUnitFlow,
+                ) { recentBbtReadings, recentDailyLogs, recentLhTests, prefUnit ->
+                    listOf(recentBbtReadings, recentDailyLogs, recentLhTests, prefUnit)
+                },
+            ) { (dailyLog, bbtReading, lhTest), extra ->
+                @Suppress("UNCHECKED_CAST")
+                TodayLogsData(
+                    dailyLog = dailyLog,
+                    bbtReading = bbtReading,
+                    lhTest = lhTest,
+                    recentBbtReadings = extra[0] as List<BbtReading>,
+                    recentDailyLogs = extra[1] as List<DailyLog>,
+                    recentLhTests = extra[2] as List<LhTest>,
+                    preferredTempUnit = extra[3] as String,
+                )
             }
         ) { (user, cycle, cycleDay), (avgCycleLength, avgPeriodLength, phase), logsData ->
             if (user == null) {
@@ -110,8 +132,44 @@ class HomeViewModel(
             )
             val next7Days = buildNext7Days(today, cycle, avgCycleLength, avgPeriodLength)
             val todaysLogs = buildTodaysLogs(logsData.dailyLog, logsData.bbtReading, logsData.lhTest)
-            val todayBbtTemp = logsData.bbtReading?.let { "${it.temperature}°${it.temperatureUnit}" }
-            val bbtChartPoints = buildBbtChartPoints(logsData.recentBbtReadings, cycle, today)
+            val todayBbtTemp = logsData.bbtReading?.let { reading ->
+                val displayTemp = OvulationDetector.convertTemperature(
+                    reading.temperature,
+                    reading.temperatureUnit,
+                    logsData.preferredTempUnit,
+                )
+                "$displayTemp°${logsData.preferredTempUnit}"
+            }
+            val bbtChartPoints = buildBbtChartPoints(
+                logsData.recentBbtReadings,
+                cycle,
+                today,
+                logsData.preferredTempUnit,
+            )
+            val cycleStart = cycle?.startDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+            val cycleLhTests = logsData.recentLhTests.filter { test ->
+                if (cycle?.id != null && test.cycleId == cycle.id) true
+                else if (cycleStart != null) {
+                    val tDate = runCatching { LocalDate.parse(test.testDate) }.getOrNull()
+                    tDate != null && !tDate.isBefore(cycleStart)
+                } else true
+            }.sortedByDescending { it.testDate }
+            val ovulationConfirmation = OvulationDetector.detect(
+                cycleStart = cycleStart,
+                bbtReadings = logsData.recentBbtReadings,
+                lhTests = cycleLhTests,
+            )
+            val ovulationConfirmText = ovulationConfirmation?.let { conf ->
+                val daySuffix = conf.cycleDay?.let { " (CD$it)" }.orEmpty()
+                when (conf.method) {
+                    OvulationConfirmationMethod.BBT_AND_LH ->
+                        "Ovulation confirmed on ${conf.ovulationDate}$daySuffix via BBT shift + LH peak"
+                    OvulationConfirmationMethod.BBT_SHIFT ->
+                        "Ovulation confirmed on ${conf.ovulationDate}$daySuffix via BBT thermal shift"
+                    OvulationConfirmationMethod.LH_PEAK ->
+                        "LH peak detected — estimated ovulation on ${conf.ovulationDate}$daySuffix"
+                }
+            }
             val ovulationDay = maxOf(avgCycleLength - 14, avgPeriodLength + 1)
             val daysToOvulation = ovulationDay - cycleDay
             val fertilityDesc = when {
@@ -140,6 +198,9 @@ class HomeViewModel(
                 todaysLogs = todaysLogs,
                 todayBbtTemperature = todayBbtTemp,
                 bbtChartPoints = bbtChartPoints,
+                preferredTempUnit = logsData.preferredTempUnit,
+                ovulationConfirmationText = ovulationConfirmText,
+                recentLhTests = cycleLhTests,
                 mostFrequentSymptom = topSymptom,
                 todaysSymptomNames = todaysSymptomNames,
                 fertilityDescription = fertilityDesc
@@ -345,7 +406,8 @@ class HomeViewModel(
     private fun buildBbtChartPoints(
         readings: List<BbtReading>,
         currentCycle: Cycle?,
-        today: LocalDate
+        today: LocalDate,
+        preferredUnit: String,
     ): List<BbtChartPoint> {
         val cycleStart = currentCycle?.startDate?.let {
             try { LocalDate.parse(it) } catch (_: Exception) { null }
@@ -357,7 +419,9 @@ class HomeViewModel(
                 rDate != null && !rDate.isBefore(cycleStart)
             } else true
         }
-        val displayUnit = cycleReadings.maxByOrNull { it.readingDate }?.temperatureUnit ?: "F"
+        val displayUnit = preferredUnit.ifBlank {
+            cycleReadings.maxByOrNull { it.readingDate }?.temperatureUnit ?: "F"
+        }
 
         return cycleReadings
             .mapNotNull { reading ->
@@ -367,7 +431,11 @@ class HomeViewModel(
                 } else null
 
                 if (cDay != null && cDay > 0) {
-                    val normalizedTemp = convertTemperature(reading.temperature, reading.temperatureUnit, displayUnit)
+                    val normalizedTemp = OvulationDetector.convertTemperature(
+                        reading.temperature,
+                        reading.temperatureUnit,
+                        displayUnit,
+                    )
                     BbtChartPoint(
                         cycleDay = cDay,
                         temperature = normalizedTemp.toFloat(),
@@ -378,17 +446,5 @@ class HomeViewModel(
                 } else null
             }
             .sortedBy { it.cycleDay }
-    }
-
-    private fun convertTemperature(value: Double, fromUnit: String, toUnit: String): Double {
-        if (fromUnit.equals(toUnit, ignoreCase = true)) return round(value * 10.0) / 10.0
-        val converted = when {
-            fromUnit.equals("C", ignoreCase = true) && toUnit.equals("F", ignoreCase = true) ->
-                value * 9.0 / 5.0 + 32.0
-            fromUnit.equals("F", ignoreCase = true) && toUnit.equals("C", ignoreCase = true) ->
-                (value - 32.0) * 5.0 / 9.0
-            else -> value
-        }
-        return round(converted * 10.0) / 10.0
     }
 }

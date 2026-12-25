@@ -16,8 +16,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.nebulatech.lumi.R
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 import com.nebulatech.lumi.ui.theme.ManropeFontFamily
-import com.nebulatech.lumi.ui.theme.Primary
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -27,6 +27,7 @@ fun OnboardingTopBar(
     onSkipClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val c = LumiThemeDefaults.colors
     CenterAlignedTopAppBar(
         title = {},
         navigationIcon = {
@@ -46,7 +47,7 @@ fun OnboardingTopBar(
                         fontFamily = ManropeFontFamily,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Primary,
+                        color = c.primary,
                     )
                 }
             }

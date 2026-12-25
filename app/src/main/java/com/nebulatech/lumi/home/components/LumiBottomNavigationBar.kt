@@ -35,10 +35,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 import com.nebulatech.lumi.ui.theme.ManropeFontFamily
-import com.nebulatech.lumi.ui.theme.Primary
-import com.nebulatech.lumi.ui.theme.SurfaceWarm
-import com.nebulatech.lumi.ui.theme.TextSecondary
 
 enum class HomeTab(
     val label: String,
@@ -56,9 +54,10 @@ fun LumiBottomNavigationBar(
     onTabSelected: (HomeTab) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val c = LumiThemeDefaults.colors
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = SurfaceWarm,
+        color = c.surfaceWarm,
         shadowElevation = 8.dp
     ) {
         Row(
@@ -71,8 +70,8 @@ fun LumiBottomNavigationBar(
         ) {
             HomeTab.entries.forEach { tab ->
                 val isSelected = tab == selectedTab
-                val contentColor = if (isSelected) Color.White else TextSecondary
-                val backgroundColor = if (isSelected) Primary else Color.Transparent
+                val contentColor = if (isSelected) Color.White else c.textSecondary
+                val backgroundColor = if (isSelected) c.primary else Color.Transparent
 
                 Box(
                     modifier = Modifier

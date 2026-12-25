@@ -64,9 +64,8 @@ import com.nebulatech.lumi.logging.LoggingAction
 import com.nebulatech.lumi.logging.LoggingEvent
 import com.nebulatech.lumi.logging.LoggingViewModel
 import com.nebulatech.lumi.ui.theme.LumiTheme
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 import com.nebulatech.lumi.ui.theme.ManropeFontFamily
-import com.nebulatech.lumi.ui.theme.Primary
-import com.nebulatech.lumi.ui.theme.Background
 
 /**
  * Layout 1: Late Luteal / Symptom Grid Screen
@@ -87,6 +86,7 @@ fun LateLutealHomeScreen(
     onNotificationClick: () -> Unit = {},
     onTabSelected: (HomeTab) -> Unit = {}
 ) {
+    val c = LumiThemeDefaults.colors
     var showLogSheet by remember { mutableStateOf(false) }
     var expandSheetDetails by remember { mutableStateOf(false) }
     var showAddCustomDialog by remember { mutableStateOf(false) }
@@ -150,7 +150,7 @@ fun LateLutealHomeScreen(
                 onTabSelected = onTabSelected
             )
         },
-        containerColor = Background
+        containerColor = c.background
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -177,9 +177,9 @@ fun LateLutealHomeScreen(
                     .fillMaxWidth()
                     .height(48.dp),
                 shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, Primary.copy(alpha = 0.5f)),
+                border = BorderStroke(1.dp, c.primary.copy(alpha = 0.5f)),
                 colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = Primary
+                    contentColor = c.primary
                 )
             ) {
                 Row(
@@ -252,17 +252,20 @@ fun LateLutealHomeScreen(
                 initialExpandDetails = expandSheetDetails,
                 isSaving = loggingState?.isSaving == true,
                 logForDateProvider = loggingViewModel?.let { vm -> vm::observeLogForDate },
+                onAddCustomSymptom = loggingViewModel?.let { vm -> vm::addCustomSymptom },
                 onDismissRequest = {
                     showLogSheet = false
                     expandSheetDetails = false
                 },
-                onSaveLog = { date, flow, symptoms, mood ->
+                onSaveLog = { date, flow, symptoms, mood, notes ->
                     loggingViewModel?.onAction(
                         LoggingAction.SaveFlowLog(
                             flow = flow,
                             mood = mood,
                             symptoms = symptoms,
-                            logDate = date
+                            logDate = date,
+                            notes = notes,
+                            updateNotes = true,
                         )
                     ) ?: run { showLogSheet = false }
                 }
@@ -275,11 +278,13 @@ fun LateLutealHomeScreen(
                     showAddCustomDialog = false
                     customSymptomInput = ""
                 },
+                containerColor = c.cardSurface,
                 title = {
                     Text(
                         text = "Add Custom Symptom",
                         fontFamily = ManropeFontFamily,
                         fontWeight = FontWeight.Bold,
+                        color = c.textPrimary,
                     )
                 },
                 text = {
@@ -306,7 +311,7 @@ fun LateLutealHomeScreen(
                             showAddCustomDialog = false
                         },
                     ) {
-                        Text("Add", fontFamily = ManropeFontFamily, fontWeight = FontWeight.Bold, color = Primary)
+                        Text("Add", fontFamily = ManropeFontFamily, fontWeight = FontWeight.Bold, color = c.primary)
                     }
                 },
                 dismissButton = {

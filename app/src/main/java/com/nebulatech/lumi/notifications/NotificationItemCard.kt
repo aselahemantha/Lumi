@@ -32,12 +32,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nebulatech.lumi.R
 import com.nebulatech.lumi.ui.theme.LiterataFontFamily
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 import com.nebulatech.lumi.ui.theme.ManropeFontFamily
-import com.nebulatech.lumi.ui.theme.Primary
-import com.nebulatech.lumi.ui.theme.TextMuted
-import com.nebulatech.lumi.ui.theme.TextPrimary
-import com.nebulatech.lumi.ui.theme.TextSecondary
-import com.nebulatech.lumi.ui.theme.TextSubtle
 import com.nebulatech.lumi.ui.theme.WarningBgLight
 
 @Composable
@@ -45,10 +41,11 @@ fun NotificationItemCard(
     item: LumiNotificationItem,
     modifier: Modifier = Modifier
 ) {
+    val c = LumiThemeDefaults.colors
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = c.cardSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Row(
@@ -88,7 +85,7 @@ fun NotificationItemCard(
                         }
                         drawPath(
                             path = path,
-                            color = Primary,
+                            color = c.primary,
                             style = Stroke(
                                 width = 3.5.dp.toPx(),
                                 cap = StrokeCap.Round
@@ -104,7 +101,7 @@ fun NotificationItemCard(
                             .align(Alignment.BottomEnd)
                             .size(18.dp)
                             .clip(CircleShape)
-                            .background(Color.White)
+                            .background(c.cardSurface)
                             .padding(1.dp)
                             .clip(CircleShape)
                             .background(item.badgeBgColor),
@@ -135,14 +132,14 @@ fun NotificationItemCard(
                         fontFamily = ManropeFontFamily,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = TextMuted
+                        color = c.textMuted
                     )
 
                     Text(
                         text = item.timeText,
                         fontFamily = ManropeFontFamily,
                         fontSize = 12.sp,
-                        color = TextSubtle
+                        color = c.textSubtle
                     )
                 }
 
@@ -154,7 +151,7 @@ fun NotificationItemCard(
                     fontFamily = LiterataFontFamily,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = TextPrimary
+                    color = c.textPrimary
                 )
 
                 Spacer(modifier = Modifier.height(4.dp))
@@ -165,7 +162,7 @@ fun NotificationItemCard(
                     fontFamily = ManropeFontFamily,
                     fontSize = 13.sp,
                     lineHeight = 19.sp,
-                    color = TextSecondary
+                    color = c.textSecondary
                 )
             }
         }

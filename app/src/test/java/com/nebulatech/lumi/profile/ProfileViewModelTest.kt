@@ -109,6 +109,7 @@ class ProfileViewModelTest {
             return Result.Success(Unit)
         }
         override suspend fun updateEmailAndAuth(userId: String, email: String, supabaseUid: String): EmptyResult<DataError.Local> = Result.Success(Unit)
+        override suspend fun updateUserName(userId: String, name: String): EmptyResult<DataError.Local> = Result.Success(Unit)
         override suspend fun clearAllData(): EmptyResult<DataError.Local> {
             cleared = true
             return Result.Success(Unit)
@@ -122,6 +123,7 @@ class ProfileViewModelTest {
         override suspend fun deleteNotification(id: String): EmptyResult<DataError.Local> = Result.Success(Unit)
         override fun getSettingsFlow(userId: String): Flow<List<NotificationSettingEntity>> = flowOf(emptyList())
         override suspend fun updateSetting(userId: String, type: String, isEnabled: Boolean): EmptyResult<DataError.Local> = Result.Success(Unit)
+        override suspend fun updateSettingTime(userId: String, type: String, hour: Int, minute: Int): EmptyResult<DataError.Local> = Result.Success(Unit)
         override suspend fun toggleAllSettings(userId: String, isEnabled: Boolean): EmptyResult<DataError.Local> = Result.Success(Unit)
     }
 
@@ -134,6 +136,7 @@ class ProfileViewModelTest {
         override suspend fun seedHistoricalCycles(userId: String, currentCycleStartDate: LocalDate, cycleLength: Int, periodDuration: Int, numberOfPastCycles: Int): EmptyResult<DataError.Local> = Result.Success(Unit)
         override suspend fun seedManualHistoricalCycles(userId: String, currentCycleStartDate: LocalDate, pastCycles: List<PastCycleInput>, currentPeriodDuration: Int): EmptyResult<DataError.Local> = Result.Success(Unit)
         override suspend fun updateCycle(cycle: Cycle): EmptyResult<DataError.Local> = Result.Success(Unit)
+        override suspend fun deleteCycle(userId: String, cycleId: String): EmptyResult<DataError.Local> = Result.Success(Unit)
         override suspend fun syncBaselineWithProfile(userId: String, cycleLength: Int, periodDuration: Int): EmptyResult<DataError.Local> {
             syncedBaseline = cycleLength to periodDuration
             return Result.Success(Unit)
@@ -148,7 +151,7 @@ class ProfileViewModelTest {
     private class FakeLogRepo : DailyLogRepository {
         override fun getLogForDate(userId: String, date: LocalDate): Flow<DailyLog?> = flowOf(null)
         override suspend fun getOrCreateLogForDate(userId: String, date: LocalDate, cycleId: String?, cycleDay: Int?, cyclePhase: CyclePhase?): Result<DailyLog, DataError.Local> = Result.Error(DataError.Local.UNKNOWN)
-        override suspend fun saveFlowLog(userId: String, date: LocalDate, flowIntensity: FlowIntensityType?, mood: MoodType?, symptoms: Set<String>, cycleId: String?, cycleDay: Int?, cyclePhase: CyclePhase?): EmptyResult<DataError.Local> = Result.Success(Unit)
+        override suspend fun saveFlowLog(userId: String, date: LocalDate, flowIntensity: FlowIntensityType?, mood: MoodType?, symptoms: Set<String>, cycleId: String?, cycleDay: Int?, cyclePhase: CyclePhase?, notes: String?, updateNotes: Boolean): EmptyResult<DataError.Local> = Result.Success(Unit)
         override fun getLogsInRange(userId: String, fromDate: LocalDate, toDate: LocalDate): Flow<List<DailyLog>> = flowOf(emptyList())
         override suspend fun getSymptomFrequency(userId: String, days: Int): Result<Map<String, Int>, DataError.Local> = Result.Success(emptyMap())
     }

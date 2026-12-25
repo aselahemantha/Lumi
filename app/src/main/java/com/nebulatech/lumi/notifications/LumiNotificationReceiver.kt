@@ -40,126 +40,109 @@ class LumiNotificationReceiver : BroadcastReceiver() {
         const val EXTRA_BODY = "extra_body"
         const val EXTRA_CHANNEL_ID = "extra_channel_id"
         const val EXTRA_NOTIFICATION_ID = "extra_notification_id"
+
+        suspend fun evaluateAndDispatch(context: Context, action: String) {
+            val receiver = LumiNotificationReceiver()
+            receiver.processAction(context, action, null)
+        }
     }
 
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
-
-        // Re-schedule the next day's one-shot alarm immediately so reminders keep firing daily
-        LumiNotificationScheduler.rescheduleAlarmForAction(context, action)
-
         val pendingResult = goAsync()
 
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val koin = getKoin()
-                val userRepo = koin.get<UserRepository>()
-                val cycleRepo = koin.get<CycleRepository>()
-                val notifRepo = koin.get<NotificationRepository>()
-                val dailyLogRepo = koin.get<DailyLogRepository>()
-
-                val userId = RoomUserRepository.DEFAULT_LOCAL_USER_ID
-                val user = userRepo.getCurrentUser().first()
-
-                if (action == ACTION_TEST_NOTIFICATION) {
-                    val title = intent.getStringExtra(EXTRA_TITLE) ?: "Lumi Cycle Alert"
-                    val body = intent.getStringExtra(EXTRA_BODY) ?: "Your daily insights are updated."
-                    val channelId =
-                        intent.getStringExtra(EXTRA_CHANNEL_ID)
-                            ?: LumiNotificationChannels.CHANNEL_CYCLE_PREDICTIONS
-                    val notifId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, 3001)
-
-                    dispatchNotification(
-                        context = context,
-                        notifRepo = notifRepo,
-                        userId = userId,
-                        title = title,
-                        body = body,
-                        channelId = channelId,
-                        notificationId = notifId,
-                        category = NotificationCategory.PERIOD_PREDICTION,
-                    )
-                    return@launch
-                }
-
-                val profile = userRepo.getUserProfileFlow(userId).first()
-
-                // Check master notification toggle
-                if (user == null || profile?.notificationsEnabled == false) {
-                    return@launch
-                }
-
-                val settings = notifRepo.getSettingsFlow(userId).first().associate { it.reminderType to it.isEnabled }
-                val today = LocalDate.now()
-                val currentCycle = cycleRepo.getCurrentCycle(userId).first()
-                val avgCycleLength = cycleRepo.getAverageCycleLength(userId).first()
-                val avgPeriodLength = cycleRepo.getAveragePeriodLength(userId).first()
-
-                when (action) {
-                    ACTION_MORNING_CHECK, ACTION_PERIOD_ALERT, ACTION_PHASE_INSIGHT, ACTION_MORNING_BBT -> {
-                        handleMorningChecks(
-                            context = context,
-                            notifRepo = notifRepo,
-                            dailyLogRepo = dailyLogRepo,
-                            userId = userId,
-                            settings = settings,
-                            avgCycleLength = avgCycleLength,
-                            avgPeriodLength = avgPeriodLength,
-                            currentCycle = currentCycle,
-                            today = today,
-                        )
-                    }
-
-                    ACTION_FERTILITY_ALERT -> {
-                        handleFertilityCheck(
-                            context = context,
-                            notifRepo = notifRepo,
-                            userId = userId,
-                            settings = settings,
-                            avgCycleLength = avgCycleLength,
-                            avgPeriodLength = avgPeriodLength,
-                            currentCycle = currentCycle,
-                            today = today,
-                        )
-                    }
-
-                    ACTION_DAILY_REFLECTION -> {
-                        handleDailyReflection(
-                            context = context,
-                            notifRepo = notifRepo,
-                            dailyLogRepo = dailyLogRepo,
-                            userId = userId,
-                            settings = settings,
-                            today = today,
-                        )
-                    }
-
-                    else -> {
-                        // Manual test notification fallback
-                        val title = intent.getStringExtra(EXTRA_TITLE) ?: "Lumi Cycle Alert"
-                        val body = intent.getStringExtra(EXTRA_BODY) ?: "Your daily insights are updated."
-                        val channelId =
-                            intent.getStringExtra(EXTRA_CHANNEL_ID)
-                                ?: LumiNotificationChannels.CHANNEL_CYCLE_PREDICTIONS
-                        val notifId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, 3001)
-
-                        dispatchNotification(
-                            context = context,
-                            notifRepo = notifRepo,
-                            userId = userId,
-                            title = title,
-                            body = body,
-                            channelId = channelId,
-                            notificationId = notifId,
-                            category = NotificationCategory.PERIOD_PREDICTION,
-                        )
-                    }
-                }
+                processAction(context, action, intent)
             } catch (e: Exception) {
                 e.printStackTrace()
             } finally {
                 pendingResult.finish()
             }
+        }
+    }
+
+    internal suspend fun processAction(context: Context, action: String, intent: Intent?) {
+        val koin = getKoin()
+        val userRepo = koin.get<UserRepository>()
+        val cycleRepo = koin.get<CycleRepository>()
+        val notifRepo = koin.get<NotificationRepository>()
+        val dailyLogRepo = koin.get<DailyLogRepository>()
+
+        val userId = RoomUserRepository.DEFAULT_LOCAL_USER_ID
+        val user = userRepo.getCurrentUser().first()
+
+        if (action == ACTION_TEST_NOTIFICATION) {
+            val title = intent?.getStringExtra(EXTRA_TITLE) ?: "Lumi Cycle Alert"
+            val body = intent?.getStringExtra(EXTRA_BODY) ?: "Your daily insights are updated."
+            val channelId = intent?.getStringExtra(EXTRA_CHANNEL_ID)
+                ?: LumiNotificationChannels.CHANNEL_CYCLE_PREDICTIONS
+            val notifId = intent?.getIntExtra(EXTRA_NOTIFICATION_ID, 3001) ?: 3001
+
+            dispatchNotification(
+                context = context,
+                notifRepo = notifRepo,
+                userId = userId,
+                title = title,
+                body = body,
+                channelId = channelId,
+                notificationId = notifId,
+                category = NotificationCategory.PERIOD_PREDICTION,
+            )
+            return
+        }
+
+        val profile = userRepo.getUserProfileFlow(userId).first()
+        if (user == null || profile?.notificationsEnabled == false) {
+            return
+        }
+
+        val settings = notifRepo.getSettingsFlow(userId).first().associate { it.reminderType to it.isEnabled }
+        val today = LocalDate.now()
+        val currentCycle = cycleRepo.getCurrentCycle(userId).first()
+        val avgCycleLength = cycleRepo.getAverageCycleLength(userId).first()
+        val avgPeriodLength = cycleRepo.getAveragePeriodLength(userId).first()
+
+        when (action) {
+            ACTION_MORNING_CHECK, ACTION_PERIOD_ALERT, ACTION_PHASE_INSIGHT, ACTION_MORNING_BBT -> {
+                handleMorningChecks(
+                    context = context,
+                    notifRepo = notifRepo,
+                    dailyLogRepo = dailyLogRepo,
+                    userId = userId,
+                    settings = settings,
+                    avgCycleLength = avgCycleLength,
+                    avgPeriodLength = avgPeriodLength,
+                    currentCycle = currentCycle,
+                    today = today,
+                )
+            }
+
+            ACTION_FERTILITY_ALERT -> {
+                handleFertilityCheck(
+                    context = context,
+                    notifRepo = notifRepo,
+                    userId = userId,
+                    settings = settings,
+                    avgCycleLength = avgCycleLength,
+                    avgPeriodLength = avgPeriodLength,
+                    currentCycle = currentCycle,
+                    today = today,
+                )
+            }
+
+            ACTION_DAILY_REFLECTION -> {
+                handleDailyReflection(
+                    context = context,
+                    notifRepo = notifRepo,
+                    dailyLogRepo = dailyLogRepo,
+                    userId = userId,
+                    settings = settings,
+                    today = today,
+                )
+            }
+
+            else -> Unit
         }
     }
 

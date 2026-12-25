@@ -33,16 +33,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nebulatech.lumi.R
 import com.nebulatech.lumi.ui.theme.LiterataFontFamily
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 import com.nebulatech.lumi.ui.theme.ManropeFontFamily
-import com.nebulatech.lumi.ui.theme.Primary
 import com.nebulatech.lumi.ui.theme.DestructiveRed
-import com.nebulatech.lumi.ui.theme.RoseTintLight
-import com.nebulatech.lumi.ui.theme.RoseTintLightest
-import com.nebulatech.lumi.ui.theme.RoseTintMedium
-import com.nebulatech.lumi.ui.theme.SurfaceContainerLow
-import com.nebulatech.lumi.ui.theme.TextPrimary
-import com.nebulatech.lumi.ui.theme.TextSecondary
-import com.nebulatech.lumi.ui.theme.TextStrong
 
 // ==========================================
 // 1. CALENDAR LEGEND
@@ -51,6 +44,7 @@ import com.nebulatech.lumi.ui.theme.TextStrong
 fun CalendarLegend(
     modifier: Modifier = Modifier
 ) {
+    val c = LumiThemeDefaults.colors
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceEvenly,
@@ -62,14 +56,14 @@ fun CalendarLegend(
                 modifier = Modifier
                     .size(10.dp)
                     .clip(CircleShape)
-                    .background(Primary)
+                    .background(c.primary)
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = stringResource(R.string.legend_period),
                 fontFamily = ManropeFontFamily,
                 fontSize = 13.sp,
-                color = TextStrong
+                color = c.textStrong
             )
         }
 
@@ -78,14 +72,14 @@ fun CalendarLegend(
             Box(
                 modifier = Modifier
                     .size(10.dp)
-                    .border(1.5.dp, RoseTintMedium, CircleShape)
+                    .border(1.5.dp, c.roseTintMedium, CircleShape)
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = stringResource(R.string.legend_fertile),
                 fontFamily = ManropeFontFamily,
                 fontSize = 13.sp,
-                color = TextStrong
+                color = c.textStrong
             )
         }
 
@@ -95,15 +89,15 @@ fun CalendarLegend(
                 modifier = Modifier
                     .size(12.dp)
                     .clip(CircleShape)
-                    .background(RoseTintLight)
-                    .border(1.5.dp, Primary, CircleShape)
+                    .background(c.roseTintLight)
+                    .border(1.5.dp, c.primary, CircleShape)
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = stringResource(R.string.legend_ovulation),
                 fontFamily = ManropeFontFamily,
                 fontSize = 13.sp,
-                color = TextStrong
+                color = c.textStrong
             )
         }
     }
@@ -122,6 +116,7 @@ fun PhaseDetailCard(
     isOverdue: Boolean = false,
     modifier: Modifier = Modifier
 ) {
+    val c = LumiThemeDefaults.colors
     val badge = statusBadgeText ?: when {
         isOverdue -> "Period overdue"
         daysUntilNextPeriod > 1 -> "Next period in $daysUntilNextPeriod days"
@@ -130,15 +125,15 @@ fun PhaseDetailCard(
         else -> "Period overdue by ${-daysUntilNextPeriod} days"
     }
 
-    val badgeBg = if (isOverdue) RoseTintLight else SurfaceContainerLow
-    val badgeTextColor = if (isOverdue) DestructiveRed else TextSecondary
-    val iconBg = if (isOverdue) RoseTintLight else RoseTintLightest
-    val iconTint = if (isOverdue) DestructiveRed else Primary
+    val badgeBg = if (isOverdue) c.roseTintLight else c.surfaceContainerLow
+    val badgeTextColor = if (isOverdue) DestructiveRed else c.textSecondary
+    val iconBg = if (isOverdue) c.roseTintLight else c.roseTintLightest
+    val iconTint = if (isOverdue) DestructiveRed else c.primary
 
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = c.cardSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Row(
@@ -170,7 +165,7 @@ fun PhaseDetailCard(
                     fontFamily = LiterataFontFamily,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    color = TextPrimary
+                    color = c.textPrimary
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
@@ -178,7 +173,7 @@ fun PhaseDetailCard(
                     fontFamily = ManropeFontFamily,
                     fontSize = 14.sp,
                     lineHeight = 21.sp,
-                    color = TextSecondary
+                    color = c.textSecondary
                 )
                 Spacer(modifier = Modifier.height(14.dp))
                 Box(
@@ -209,11 +204,12 @@ fun CycleStatusBannerCard(
     onViewAllClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val c = LumiThemeDefaults.colors
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = RoseTintLightest),
-        border = androidx.compose.foundation.BorderStroke(1.dp, RoseTintLight),
+        colors = CardDefaults.cardColors(containerColor = c.roseTintLightest),
+        border = androidx.compose.foundation.BorderStroke(1.dp, c.roseTintLight),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
@@ -226,13 +222,13 @@ fun CycleStatusBannerCard(
                 modifier = Modifier
                     .size(38.dp)
                     .clip(CircleShape)
-                    .background(Color.White),
+                    .background(c.cardSurface),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Lightbulb,
                     contentDescription = null,
-                    tint = Primary,
+                    tint = c.primary,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -241,7 +237,7 @@ fun CycleStatusBannerCard(
                 text = text,
                 fontFamily = ManropeFontFamily,
                 fontSize = 14.sp,
-                color = TextStrong,
+                color = c.textStrong,
                 modifier = Modifier.weight(1f),
                 lineHeight = 20.sp
             )
@@ -251,7 +247,7 @@ fun CycleStatusBannerCard(
                 fontFamily = ManropeFontFamily,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
-                color = Primary,
+                color = c.primary,
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .clickable { onViewAllClick() }

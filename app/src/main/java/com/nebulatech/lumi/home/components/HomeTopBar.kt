@@ -25,13 +25,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nebulatech.lumi.R
 import com.nebulatech.lumi.ui.theme.LiterataFontFamily
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 import com.nebulatech.lumi.ui.theme.ManropeFontFamily
-import com.nebulatech.lumi.ui.theme.Primary
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import com.nebulatech.lumi.ui.theme.TextStrong
-import com.nebulatech.lumi.ui.theme.TextSubtle
 
 /**
  * Clean, consistent Lumi Top Bar used on the Today / Home screen.
@@ -46,6 +44,7 @@ fun StandardLumiTopBar(
     onNotificationClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
 ) {
+    val c = LumiThemeDefaults.colors
     val today = LocalDate.now()
     val formattedDate = remember(today) {
         today.format(DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.getDefault()))
@@ -75,7 +74,7 @@ fun StandardLumiTopBar(
                 fontFamily = LiterataFontFamily,
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
-                color = Primary,
+                color = c.primary,
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
@@ -83,7 +82,7 @@ fun StandardLumiTopBar(
                 fontFamily = ManropeFontFamily,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
-                color = TextSubtle,
+                color = c.textSubtle,
             )
         }
 
@@ -92,7 +91,7 @@ fun StandardLumiTopBar(
                 Icon(
                     imageVector = Icons.Outlined.Notifications,
                     contentDescription = stringResource(R.string.notifications_desc),
-                    tint = TextStrong,
+                    tint = c.textStrong,
                     modifier = Modifier.size(24.dp),
                 )
             }

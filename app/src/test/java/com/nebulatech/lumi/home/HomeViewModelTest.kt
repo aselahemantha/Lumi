@@ -126,10 +126,10 @@ class HomeViewModelTest {
         assertEquals(HomeLayoutType.FERTILITY_DASHBOARD, state.layoutType)
         assertEquals("Cramps", state.mostFrequentSymptom)
         assertEquals(setOf("Cramps"), state.todaysSymptomNames)
-        // Both points normalized to latest reading's unit ("C")
-        assertTrue(state.bbtChartPoints.all { it.unit == "C" })
-        assertEquals(36.5f, state.bbtChartPoints.first().temperature, 0.05f)
-        assertEquals(36.8f, state.bbtChartPoints.last().temperature, 0.05f)
+        // Both points normalized to preferred display unit ("F" by default)
+        assertTrue(state.bbtChartPoints.all { it.unit == "F" })
+        assertEquals(97.7f, state.bbtChartPoints.first().temperature, 0.05f)
+        assertEquals(98.2f, state.bbtChartPoints.last().temperature, 0.1f)
         job.cancel()
 
         val lateLutealRepo = FakeCycleRepo(cycle, CyclePhase.LATE_LUTEAL, cycleDay = 25)
@@ -158,6 +158,7 @@ class HomeViewModelTest {
         override fun getUserProfileFlow(userId: String): Flow<UserProfile?> = flowOf(null)
         override suspend fun saveUserProfile(profile: UserProfile): EmptyResult<DataError.Local> = Result.Success(Unit)
         override suspend fun updateEmailAndAuth(userId: String, email: String, supabaseUid: String): EmptyResult<DataError.Local> = Result.Success(Unit)
+        override suspend fun updateUserName(userId: String, name: String): EmptyResult<DataError.Local> = Result.Success(Unit)
         override suspend fun clearAllData(): EmptyResult<DataError.Local> = Result.Success(Unit)
     }
 
@@ -174,6 +175,7 @@ class HomeViewModelTest {
         override suspend fun seedHistoricalCycles(userId: String, currentCycleStartDate: LocalDate, cycleLength: Int, periodDuration: Int, numberOfPastCycles: Int): EmptyResult<DataError.Local> = Result.Success(Unit)
         override suspend fun seedManualHistoricalCycles(userId: String, currentCycleStartDate: LocalDate, pastCycles: List<PastCycleInput>, currentPeriodDuration: Int): EmptyResult<DataError.Local> = Result.Success(Unit)
         override suspend fun updateCycle(cycle: Cycle): EmptyResult<DataError.Local> = Result.Success(Unit)
+        override suspend fun deleteCycle(userId: String, cycleId: String): EmptyResult<DataError.Local> = Result.Success(Unit)
         override suspend fun syncBaselineWithProfile(userId: String, cycleLength: Int, periodDuration: Int): EmptyResult<DataError.Local> = Result.Success(Unit)
         override suspend fun markCurrentCycleAsMissed(userId: String): EmptyResult<DataError.Local> {
             markedMissed = true
@@ -191,7 +193,7 @@ class HomeViewModelTest {
     ) : DailyLogRepository {
         override fun getLogForDate(userId: String, date: LocalDate): Flow<DailyLog?> = flowOf(todayLog)
         override suspend fun getOrCreateLogForDate(userId: String, date: LocalDate, cycleId: String?, cycleDay: Int?, cyclePhase: CyclePhase?): Result<DailyLog, DataError.Local> = Result.Error(DataError.Local.UNKNOWN)
-        override suspend fun saveFlowLog(userId: String, date: LocalDate, flowIntensity: FlowIntensityType?, mood: MoodType?, symptoms: Set<String>, cycleId: String?, cycleDay: Int?, cyclePhase: CyclePhase?): EmptyResult<DataError.Local> = Result.Success(Unit)
+        override suspend fun saveFlowLog(userId: String, date: LocalDate, flowIntensity: FlowIntensityType?, mood: MoodType?, symptoms: Set<String>, cycleId: String?, cycleDay: Int?, cyclePhase: CyclePhase?, notes: String?, updateNotes: Boolean): EmptyResult<DataError.Local> = Result.Success(Unit)
         override fun getLogsInRange(userId: String, fromDate: LocalDate, toDate: LocalDate): Flow<List<DailyLog>> = flowOf(rangeLogs)
         override suspend fun getSymptomFrequency(userId: String, days: Int): Result<Map<String, Int>, DataError.Local> = Result.Success(emptyMap())
     }

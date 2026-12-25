@@ -11,13 +11,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,11 +43,13 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nebulatech.lumi.analytics.AnalyticsConstants
 import com.nebulatech.lumi.analytics.LocalAnalyticsTracker
+import com.nebulatech.lumi.data.model.LhTest
 import com.nebulatech.lumi.home.components.BasalBodyTempChartCard
 import com.nebulatech.lumi.home.components.BbtChartPoint
 import com.nebulatech.lumi.home.components.FertilityHeaderCard
 import com.nebulatech.lumi.home.components.HomeTab
 import com.nebulatech.lumi.home.components.HomeTopBar
+import com.nebulatech.lumi.home.components.LhStripGalleryCard
 import com.nebulatech.lumi.home.components.LibraryFeaturedCard
 import com.nebulatech.lumi.home.components.LogEntryItem
 import com.nebulatech.lumi.home.components.LumiBottomNavigationBar
@@ -52,11 +63,10 @@ import com.nebulatech.lumi.logging.LoggingEvent
 import com.nebulatech.lumi.logging.LoggingViewModel
 import com.nebulatech.lumi.ui.theme.LiterataFontFamily
 import com.nebulatech.lumi.ui.theme.LumiTheme
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 import com.nebulatech.lumi.ui.theme.ManropeFontFamily
-import com.nebulatech.lumi.ui.theme.Primary
-import com.nebulatech.lumi.ui.theme.Background
-import com.nebulatech.lumi.ui.theme.TextPrimary
-import com.nebulatech.lumi.ui.theme.TextSecondary
+import com.nebulatech.lumi.ui.theme.SuccessContainer
+import com.nebulatech.lumi.ui.theme.SuccessGreen
 
 /**
  * Layout 3: High Fertility Dashboard Screen
@@ -73,6 +83,9 @@ fun FertilityDashboardHomeScreen(
     todaysLogs: List<LogEntryItem> = emptyList(),
     todayBbtTemperature: String? = null,
     bbtPoints: List<BbtChartPoint> = emptyList(),
+    preferredTempUnit: String = "F",
+    ovulationConfirmationText: String? = null,
+    recentLhTests: List<LhTest> = emptyList(),
     currentCycleDay: Int = 14,
     loggingViewModel: LoggingViewModel? = null,
     onLogBBTClick: () -> Unit = {},
@@ -82,6 +95,7 @@ fun FertilityDashboardHomeScreen(
     onNotificationClick: () -> Unit = {},
     onTabSelected: (HomeTab) -> Unit = {}
 ) {
+    val c = LumiThemeDefaults.colors
     var showBBTSheet by remember { mutableStateOf(false) }
     var showLHSheet by remember { mutableStateOf(false) }
     var showFlowSheet by remember { mutableStateOf(false) }
@@ -129,7 +143,7 @@ fun FertilityDashboardHomeScreen(
                 onTabSelected = onTabSelected
             )
         },
-        containerColor = Background
+        containerColor = c.background
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -157,6 +171,34 @@ fun FertilityDashboardHomeScreen(
                 }
             )
 
+            ovulationConfirmationText?.let { confirmation ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = SuccessContainer),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.CheckCircle,
+                            contentDescription = null,
+                            tint = SuccessGreen,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = confirmation,
+                            fontFamily = ManropeFontFamily,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = SuccessGreen,
+                        )
+                    }
+                }
+            }
+
             LumiInsightCard(
                 title = insightTitle,
                 text = insightText
@@ -171,6 +213,15 @@ fun FertilityDashboardHomeScreen(
                     showBBTSheet = true
                     onLogBBTClick()
                 }
+            )
+
+            LhStripGalleryCard(
+                tests = recentLhTests,
+                onLogLhClick = {
+                    tracker.trackButtonClick("btn_log_lh", AnalyticsConstants.Screens.HOME)
+                    showLHSheet = true
+                    onLogLHClick()
+                },
             )
 
             TodaysLogsCard(
@@ -196,7 +247,7 @@ fun FertilityDashboardHomeScreen(
 
         if (showBBTSheet) {
             LogBBTBottomSheet(
-                initialUnit = bbtPoints.lastOrNull()?.unit ?: "F",
+                initialUnit = preferredTempUnit.ifBlank { bbtPoints.lastOrNull()?.unit ?: "F" },
                 isSaving = loggingState?.isSaving == true,
                 onDismissRequest = { showBBTSheet = false },
                 onSaveReading = { tempStr, unit, disturbedSleep, feverIllness, readingTime ->
@@ -235,14 +286,17 @@ fun FertilityDashboardHomeScreen(
                 customSymptomNames = customSymptomNames,
                 isSaving = loggingState?.isSaving == true,
                 logForDateProvider = loggingViewModel?.let { vm -> vm::observeLogForDate },
+                onAddCustomSymptom = loggingViewModel?.let { vm -> vm::addCustomSymptom },
                 onDismissRequest = { showFlowSheet = false },
-                onSaveLog = { date, flow, symptoms, mood ->
+                onSaveLog = { date, flow, symptoms, mood, notes ->
                     loggingViewModel?.onAction(
                         LoggingAction.SaveFlowLog(
                             flow = flow,
                             mood = mood,
                             symptoms = symptoms,
-                            logDate = date
+                            logDate = date,
+                            notes = notes,
+                            updateNotes = true,
                         )
                     ) ?: run { showFlowSheet = false }
                 }
@@ -253,7 +307,7 @@ fun FertilityDashboardHomeScreen(
             ModalBottomSheet(
                 onDismissRequest = { showLhArticleSheet = false },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                containerColor = Color.White,
+                containerColor = c.cardSurface,
                 shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
             ) {
                 Column(
@@ -268,42 +322,42 @@ fun FertilityDashboardHomeScreen(
                         fontFamily = LiterataFontFamily,
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Primary,
+                        color = c.primary,
                     )
                     Text(
                         text = "Luteinizing hormone (LH) rises sharply right before ovulation. Ovulation usually occurs 24 to 36 hours after the first positive or peak LH test.",
                         fontFamily = ManropeFontFamily,
                         fontSize = 14.sp,
                         lineHeight = 21.sp,
-                        color = TextPrimary,
+                        color = c.textPrimary,
                     )
                     Text(
                         text = "Reading Your Test Strip",
                         fontFamily = ManropeFontFamily,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
+                        color = c.textPrimary,
                     )
                     Text(
                         text = "• Low: The test line is noticeably lighter than the control line.\n• High: The test line is about as dark as the control line.\n• Peak: The test line is darker than the control line, signaling ovulation is imminent.",
                         fontFamily = ManropeFontFamily,
                         fontSize = 14.sp,
                         lineHeight = 21.sp,
-                        color = TextSecondary,
+                        color = c.textSecondary,
                     )
                     Text(
                         text = "Pairing LH with BBT",
                         fontFamily = ManropeFontFamily,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
+                        color = c.textPrimary,
                     )
                     Text(
                         text = "An LH test helps predict ovulation ahead of time, while a sustained rise in morning basal body temperature (BBT) confirms that ovulation has likely already occurred.",
                         fontFamily = ManropeFontFamily,
                         fontSize = 14.sp,
                         lineHeight = 21.sp,
-                        color = TextSecondary,
+                        color = c.textSecondary,
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Button(
@@ -312,7 +366,7 @@ fun FertilityDashboardHomeScreen(
                             .fillMaxWidth()
                             .height(48.dp),
                         shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Primary),
+                        colors = ButtonDefaults.buttonColors(containerColor = c.primary),
                     ) {
                         Text(
                             text = "Got it",

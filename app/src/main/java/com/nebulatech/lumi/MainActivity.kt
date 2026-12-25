@@ -2,11 +2,13 @@ package com.nebulatech.lumi
 
 import android.os.Build
 import android.os.Bundle
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,9 +28,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +48,8 @@ import com.nebulatech.lumi.analytics.AnalyticsConstants
 import com.nebulatech.lumi.analytics.AnalyticsTracker
 import com.nebulatech.lumi.analytics.LocalAnalyticsTracker
 import com.nebulatech.lumi.analytics.TrackScreenView
+import com.nebulatech.lumi.core.AppPreferences
+import com.nebulatech.lumi.core.ThemeMode
 import com.nebulatech.lumi.home.HomeRoute
 import com.nebulatech.lumi.home.HomeScreenContainer
 import com.nebulatech.lumi.onboarding.OnboardingRoot
@@ -53,14 +57,10 @@ import com.nebulatech.lumi.onboarding.OnboardingRoute
 import com.nebulatech.lumi.security.BiometricAuthManager
 import com.nebulatech.lumi.ui.theme.LiterataFontFamily
 import com.nebulatech.lumi.ui.theme.LumiTheme
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 import com.nebulatech.lumi.ui.theme.ManropeFontFamily
-import com.nebulatech.lumi.ui.theme.Primary
 import org.koin.android.ext.android.inject
 import org.koin.androidx.compose.koinViewModel
-import androidx.activity.SystemBarStyle
-import com.nebulatech.lumi.ui.theme.Background
-import com.nebulatech.lumi.ui.theme.RoseTintMedium
-import com.nebulatech.lumi.ui.theme.TextMuted
 
 class MainActivity : FragmentActivity() {
 
@@ -78,25 +78,47 @@ class MainActivity : FragmentActivity() {
             ?: !BiometricAuthManager.isBiometricEnabled(this)
 
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.light(
+            statusBarStyle = SystemBarStyle.auto(
                 android.graphics.Color.TRANSPARENT,
-                android.graphics.Color.TRANSPARENT
+                android.graphics.Color.TRANSPARENT,
             ),
-            navigationBarStyle = SystemBarStyle.light(
+            navigationBarStyle = SystemBarStyle.auto(
                 android.graphics.Color.TRANSPARENT,
-                android.graphics.Color.TRANSPARENT
-            )
+                android.graphics.Color.TRANSPARENT,
+            ),
         )
         setContent {
-            // Keep explicit light theme until screens migrate from hardcoded light card colors
-            // to MaterialTheme.colorScheme / LumiThemeDefaults.colors.
-            LumiTheme(darkTheme = false) {
+            val themeMode by AppPreferences.themeModeFlow.collectAsStateWithLifecycle()
+            val systemDark = isSystemInDarkTheme()
+            val isDarkTheme = when (themeMode) {
+                ThemeMode.SYSTEM -> systemDark
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+
+            SideEffect {
+                val barStyle = if (isDarkTheme) {
+                    SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(
+                        android.graphics.Color.TRANSPARENT,
+                        android.graphics.Color.TRANSPARENT,
+                    )
+                }
+                enableEdgeToEdge(
+                    statusBarStyle = barStyle,
+                    navigationBarStyle = barStyle,
+                )
+            }
+
+            LumiTheme(darkTheme = isDarkTheme) {
+                val c = LumiThemeDefaults.colors
                 CompositionLocalProvider(LocalAnalyticsTracker provides analyticsTracker) {
                     val appVm: AppViewModel = koinViewModel()
                     val isExistingUser by appVm.isExistingUser.collectAsStateWithLifecycle()
 
                     val permissionLauncher = rememberLauncherForActivityResult(
-                        contract = ActivityResultContracts.RequestPermission()
+                        contract = ActivityResultContracts.RequestPermission(),
                     ) { _ ->
                         // Notification permission granted/denied
                     }
@@ -113,37 +135,36 @@ class MainActivity : FragmentActivity() {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(Background)
+                                .background(c.background),
                         )
                         return@CompositionLocalProvider
                     }
 
                     if (!isUnlocked) {
                         TrackScreenView(AnalyticsConstants.Screens.BIOMETRIC_LOCK)
-                        // Biometric Lock Screen Overlay
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(Background)
+                                .background(c.background)
                                 .padding(24.dp),
-                            contentAlignment = Alignment.Center
+                            contentAlignment = Alignment.Center,
                         ) {
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
+                                verticalArrangement = Arrangement.Center,
                             ) {
                                 Box(
                                     modifier = Modifier
                                         .size(72.dp)
                                         .clip(CircleShape)
-                                        .background(RoseTintMedium),
-                                    contentAlignment = Alignment.Center
+                                        .background(c.roseTintMedium),
+                                    contentAlignment = Alignment.Center,
                                 ) {
                                     Icon(
                                         imageVector = Icons.Outlined.Lock,
                                         contentDescription = null,
-                                        tint = Primary,
-                                        modifier = Modifier.size(36.dp)
+                                        tint = c.primary,
+                                        modifier = Modifier.size(36.dp),
                                     )
                                 }
 
@@ -154,7 +175,7 @@ class MainActivity : FragmentActivity() {
                                     fontFamily = LiterataFontFamily,
                                     fontSize = 24.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Primary
+                                    color = c.primary,
                                 )
 
                                 Spacer(modifier = Modifier.height(8.dp))
@@ -163,7 +184,7 @@ class MainActivity : FragmentActivity() {
                                     text = "Biometric authentication is required to access your cycle records.",
                                     fontFamily = ManropeFontFamily,
                                     fontSize = 14.sp,
-                                    color = TextMuted
+                                    color = c.textMuted,
                                 )
 
                                 Spacer(modifier = Modifier.height(28.dp))
@@ -172,23 +193,25 @@ class MainActivity : FragmentActivity() {
                                     onClick = {
                                         analyticsTracker.trackButtonClick(
                                             buttonName = AnalyticsConstants.Buttons.BIOMETRIC_UNLOCK,
-                                            screenName = AnalyticsConstants.Screens.BIOMETRIC_LOCK
+                                            screenName = AnalyticsConstants.Screens.BIOMETRIC_LOCK,
                                         )
                                         triggerBiometricUnlock("success_manual_click")
                                     },
                                     shape = RoundedCornerShape(16.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Primary)
+                                    colors = ButtonDefaults.buttonColors(containerColor = c.primary),
                                 ) {
                                     Icon(
                                         imageVector = Icons.Outlined.Fingerprint,
                                         contentDescription = null,
-                                        modifier = Modifier.size(20.dp)
+                                        tint = Color.White,
+                                        modifier = Modifier.size(20.dp),
                                     )
                                     Spacer(modifier = Modifier.size(8.dp))
                                     Text(
                                         text = "Unlock with Biometrics",
                                         fontFamily = ManropeFontFamily,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White,
                                     )
                                 }
                             }
@@ -203,26 +226,26 @@ class MainActivity : FragmentActivity() {
                     NavHost(
                         navController = navController,
                         startDestination = startDestination,
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxSize(),
                     ) {
                         composable<OnboardingRoute> {
                             OnboardingRoot(
                                 onNavigateBack = {
                                     analyticsTracker.trackButtonClick(
                                         buttonName = AnalyticsConstants.Buttons.ONBOARDING_BACK,
-                                        screenName = AnalyticsConstants.Screens.ONBOARDING
+                                        screenName = AnalyticsConstants.Screens.ONBOARDING,
                                     )
                                     finish()
                                 },
                                 onNavigateNext = { _ ->
                                     analyticsTracker.trackButtonClick(
                                         buttonName = AnalyticsConstants.Buttons.ONBOARDING_COMPLETE,
-                                        screenName = AnalyticsConstants.Screens.ONBOARDING
+                                        screenName = AnalyticsConstants.Screens.ONBOARDING,
                                     )
                                     navController.navigate(HomeRoute) {
                                         popUpTo<OnboardingRoute> { inclusive = true }
                                     }
-                                }
+                                },
                             )
                         }
                         composable<HomeRoute> {

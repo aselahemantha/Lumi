@@ -48,22 +48,13 @@ import androidx.compose.ui.unit.sp
 import com.nebulatech.lumi.R
 import com.nebulatech.lumi.data.model.CycleDefaults
 import com.nebulatech.lumi.ui.theme.LiterataFontFamily
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 import com.nebulatech.lumi.ui.theme.ManropeFontFamily
-import com.nebulatech.lumi.ui.theme.Primary
-import com.nebulatech.lumi.ui.theme.BorderSoft
 import com.nebulatech.lumi.ui.theme.ChartEstrogen
 import com.nebulatech.lumi.ui.theme.ChartEstrogenBg
 import com.nebulatech.lumi.ui.theme.ChartFsh
 import com.nebulatech.lumi.ui.theme.ChartLh
-import com.nebulatech.lumi.ui.theme.DividerSubtle
 import com.nebulatech.lumi.ui.theme.SuccessGreen
-import com.nebulatech.lumi.ui.theme.SurfaceContainerHighest
-import com.nebulatech.lumi.ui.theme.SurfaceContainerLow
-import com.nebulatech.lumi.ui.theme.TextMuted
-import com.nebulatech.lumi.ui.theme.TextPrimary
-import com.nebulatech.lumi.ui.theme.TextSecondary
-import com.nebulatech.lumi.ui.theme.TextStrong
-import com.nebulatech.lumi.ui.theme.TextSubtle
 
 data class HormoneLevels(
     val estrogen: Float,     // pg/mL
@@ -154,6 +145,7 @@ fun InteractiveHormoneChartCard(
     periodLength: Int = CycleDefaults.DEFAULT_PERIOD_DURATION,
     modifier: Modifier = Modifier
 ) {
+    val c = LumiThemeDefaults.colors
     val safeCycleLength = cycleLength.coerceIn(CycleDefaults.MIN_CYCLE_LENGTH, CycleDefaults.MAX_CYCLE_LENGTH)
     val maxDaySpan = (safeCycleLength - 1).toFloat().coerceAtLeast(1f)
     val ovulationDay = maxOf(safeCycleLength - CycleDefaults.DEFAULT_LUTEAL_PHASE_DAYS, periodLength + 2).toFloat()
@@ -173,7 +165,7 @@ fun InteractiveHormoneChartCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = c.cardSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(
@@ -187,7 +179,7 @@ fun InteractiveHormoneChartCard(
                 fontFamily = LiterataFontFamily,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
-                color = TextPrimary
+                color = c.textPrimary
             )
 
             Spacer(modifier = Modifier.height(14.dp))
@@ -202,14 +194,14 @@ fun InteractiveHormoneChartCard(
                     text = stringResource(R.string.hormone_y_axis),
                     fontFamily = ManropeFontFamily,
                     fontSize = 11.sp,
-                    color = TextMuted
+                    color = c.textMuted
                 )
 
                 Text(
                     text = stringResource(R.string.hormone_x_axis),
                     fontFamily = ManropeFontFamily,
                     fontSize = 11.sp,
-                    color = TextMuted
+                    color = c.textMuted
                 )
             }
 
@@ -275,7 +267,7 @@ fun InteractiveHormoneChartCard(
                     yLevels.forEach { lvl ->
                         val y = valToY(lvl.toFloat())
                         drawLine(
-                            color = SurfaceContainerHighest,
+                            color = c.outlineVariant.copy(alpha = 0.5f),
                             start = Offset(paddingLeft, y),
                             end = Offset(w - paddingRight, y),
                             strokeWidth = 1.dp.toPx()
@@ -291,7 +283,7 @@ fun InteractiveHormoneChartCard(
                     phaseDays.forEach { pd ->
                         val x = dayToX(pd)
                         drawLine(
-                            color = SurfaceContainerHighest,
+                            color = c.outlineVariant.copy(alpha = 0.5f),
                             start = Offset(x, paddingTop),
                             end = Offset(x, paddingTop + chartH),
                             strokeWidth = 1.dp.toPx()
@@ -342,7 +334,7 @@ fun InteractiveHormoneChartCard(
                     val cursorX = dayToX(selectedDay)
                     val dashEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f)
                     drawLine(
-                        color = TextPrimary,
+                        color = c.textPrimary,
                         start = Offset(cursorX, paddingTop - 8.dp.toPx()),
                         end = Offset(cursorX, paddingTop + chartH + 4.dp.toPx()),
                         strokeWidth = 1.5.dp.toPx(),
@@ -375,7 +367,7 @@ fun InteractiveHormoneChartCard(
                             text = tick,
                             fontFamily = ManropeFontFamily,
                             fontSize = 10.sp,
-                            color = TextSubtle
+                            color = c.textSubtle
                         )
                     }
                 }
@@ -399,7 +391,7 @@ fun InteractiveHormoneChartCard(
                             fontFamily = ManropeFontFamily,
                             fontSize = 11.sp,
                             fontWeight = if (dayLabel == "${selectedDay.toInt()}") FontWeight.Bold else FontWeight.Normal,
-                            color = if (dayLabel == "${selectedDay.toInt()}") Primary else TextMuted
+                            color = if (dayLabel == "${selectedDay.toInt()}") c.primary else c.textMuted
                         )
                     }
                 }
@@ -411,10 +403,10 @@ fun InteractiveHormoneChartCard(
                         .align(Alignment.BottomCenter),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(stringResource(R.string.phase_menstrual), fontFamily = ManropeFontFamily, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TextMuted)
-                    Text(stringResource(R.string.phase_follicular), fontFamily = ManropeFontFamily, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TextMuted)
+                    Text(stringResource(R.string.phase_menstrual), fontFamily = ManropeFontFamily, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = c.textMuted)
+                    Text(stringResource(R.string.phase_follicular), fontFamily = ManropeFontFamily, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = c.textMuted)
                     Text(stringResource(R.string.phase_ovulation), fontFamily = ManropeFontFamily, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = ChartEstrogen)
-                    Text(stringResource(R.string.phase_luteal), fontFamily = ManropeFontFamily, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = TextMuted)
+                    Text(stringResource(R.string.phase_luteal), fontFamily = ManropeFontFamily, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = c.textMuted)
                 }
             }
 
@@ -440,7 +432,7 @@ fun InteractiveHormoneChartCard(
             }
 
             Spacer(modifier = Modifier.height(16.dp))
-            HorizontalDivider(color = DividerSubtle)
+            HorizontalDivider(color = c.dividerSubtle)
             Spacer(modifier = Modifier.height(16.dp))
 
             // Dynamic Value Dashboard Box
@@ -457,7 +449,7 @@ fun InteractiveHormoneChartCard(
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp,
-                        color = TextMuted
+                        color = c.textMuted
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -465,7 +457,7 @@ fun InteractiveHormoneChartCard(
                         fontFamily = LiterataFontFamily,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary
+                        color = c.textPrimary
                     )
                 }
 
@@ -474,7 +466,7 @@ fun InteractiveHormoneChartCard(
                     modifier = Modifier
                         .width(1.dp)
                         .height(32.dp)
-                        .background(BorderSoft)
+                        .background(c.borderSoft)
                 )
 
                 // Column 2: ESTROGEN
@@ -485,7 +477,7 @@ fun InteractiveHormoneChartCard(
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp,
-                        color = TextMuted
+                        color = c.textMuted
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -493,7 +485,7 @@ fun InteractiveHormoneChartCard(
                         fontFamily = LiterataFontFamily,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary
+                        color = c.textPrimary
                     )
                 }
 
@@ -502,7 +494,7 @@ fun InteractiveHormoneChartCard(
                     modifier = Modifier
                         .width(1.dp)
                         .height(32.dp)
-                        .background(BorderSoft)
+                        .background(c.borderSoft)
                 )
 
                 // Column 3: PROGESTERONE
@@ -513,7 +505,7 @@ fun InteractiveHormoneChartCard(
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp,
-                        color = TextMuted
+                        color = c.textMuted
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -521,7 +513,7 @@ fun InteractiveHormoneChartCard(
                         fontFamily = LiterataFontFamily,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary
+                        color = c.textPrimary
                     )
                 }
             }
@@ -538,7 +530,7 @@ fun InteractiveHormoneChartCard(
                     fontFamily = ManropeFontFamily,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = TextStrong
+                    color = c.textStrong
                 )
 
                 Spacer(modifier = Modifier.width(12.dp))
@@ -550,9 +542,9 @@ fun InteractiveHormoneChartCard(
                     steps = (safeCycleLength - 2).coerceAtLeast(1),
                     modifier = Modifier.weight(1f),
                     colors = SliderDefaults.colors(
-                        thumbColor = TextPrimary,
-                        activeTrackColor = Primary,
-                        inactiveTrackColor = BorderSoft
+                        thumbColor = c.textPrimary,
+                        activeTrackColor = c.primary,
+                        inactiveTrackColor = c.borderSoft
                     )
                 )
 
@@ -562,7 +554,7 @@ fun InteractiveHormoneChartCard(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(14.dp))
-                        .background(SurfaceContainerLow)
+                        .background(c.surfaceContainerLow)
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -571,7 +563,7 @@ fun InteractiveHormoneChartCard(
                         fontFamily = LiterataFontFamily,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary
+                        color = c.textPrimary
                     )
                 }
             }
@@ -581,6 +573,7 @@ fun InteractiveHormoneChartCard(
 
 @Composable
 private fun HormoneLegendItem(color: Color, label: String) {
+    val c = LumiThemeDefaults.colors
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
@@ -593,7 +586,7 @@ private fun HormoneLegendItem(color: Color, label: String) {
             text = label,
             fontFamily = ManropeFontFamily,
             fontSize = 11.sp,
-            color = TextSecondary
+            color = c.textSecondary
         )
     }
 }

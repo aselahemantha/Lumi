@@ -2,6 +2,7 @@ package com.nebulatech.lumi.logging
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nebulatech.lumi.data.analysis.OvulationDetector
 import com.nebulatech.lumi.data.model.BbtSource
 import com.nebulatech.lumi.data.model.CyclePhase
 import com.nebulatech.lumi.data.model.DailyLog
@@ -169,7 +170,9 @@ class LoggingViewModel(
                     symptoms = action.symptoms,
                     cycleId = currentCycleId,
                     cycleDay = updatedCycleDay,
-                    cyclePhase = updatedPhase
+                    cyclePhase = updatedPhase,
+                    notes = action.notes,
+                    updateNotes = action.updateNotes,
                 )
                 when (result) {
                     is Result.Success -> _events.send(LoggingEvent.FlowSaved)
@@ -220,7 +223,10 @@ class LoggingViewModel(
                     source = BbtSource.MANUAL
                 )
                 when (result) {
-                    is Result.Success -> _events.send(LoggingEvent.BbtSaved)
+                    is Result.Success -> {
+                        refineCurrentCycleOvulation()
+                        _events.send(LoggingEvent.BbtSaved)
+                    }
                     is Result.Error -> _events.send(LoggingEvent.SaveError("Failed to save BBT"))
                 }
             } catch (e: Exception) {
@@ -249,7 +255,10 @@ class LoggingViewModel(
                     cycleDay = cycleDay
                 )
                 when (result) {
-                    is Result.Success -> _events.send(LoggingEvent.LhSaved)
+                    is Result.Success -> {
+                        refineCurrentCycleOvulation()
+                        _events.send(LoggingEvent.LhSaved)
+                    }
                     is Result.Error -> _events.send(LoggingEvent.SaveError("Failed to save LH test"))
                 }
             } catch (e: Exception) {
@@ -257,6 +266,19 @@ class LoggingViewModel(
             } finally {
                 _state.update { it.copy(isSaving = false) }
             }
+        }
+    }
+
+    private suspend fun refineCurrentCycleOvulation() {
+        val currentCycle = cycleRepository.getCurrentCycle(userId).first() ?: return
+        val cycleStart = runCatching { LocalDate.parse(currentCycle.startDate) }.getOrNull() ?: return
+        val today = LocalDate.now()
+        val bbtReadings = bbtRepository.getBbtInRange(userId, cycleStart, today).first()
+        val lhTests = lhTestRepository.getLhTestsInRange(userId, cycleStart, today).first()
+        val confirmation = OvulationDetector.detect(cycleStart, bbtReadings, lhTests) ?: return
+        val newOvulationStr = confirmation.ovulationDate.toString()
+        if (currentCycle.ovulationDate != newOvulationStr) {
+            cycleRepository.updateCycle(currentCycle.copy(ovulationDate = newOvulationStr))
         }
     }
 

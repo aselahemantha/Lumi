@@ -39,13 +39,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nebulatech.lumi.R
 import com.nebulatech.lumi.ui.theme.LiterataFontFamily
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 import com.nebulatech.lumi.ui.theme.ManropeFontFamily
-import com.nebulatech.lumi.ui.theme.Primary
-import com.nebulatech.lumi.ui.theme.Background
-import com.nebulatech.lumi.ui.theme.DividerSubtle
-import com.nebulatech.lumi.ui.theme.RoseTintMedium
-import com.nebulatech.lumi.ui.theme.TextMuted
-import com.nebulatech.lumi.ui.theme.TextPrimary
 import com.nebulatech.lumi.ui.theme.WarningAmber
 import com.nebulatech.lumi.ui.theme.WarningBgLight
 import com.nebulatech.lumi.ui.theme.WarningTextBody
@@ -56,12 +51,13 @@ import com.nebulatech.lumi.ui.theme.WarningTextDark
 fun TermsOfServiceBottomSheet(
     onDismissRequest: () -> Unit
 ) {
+    val c = LumiThemeDefaults.colors
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        containerColor = Background,
+        containerColor = c.background,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
         Column(
@@ -79,13 +75,13 @@ fun TermsOfServiceBottomSheet(
                     modifier = Modifier
                         .size(42.dp)
                         .clip(CircleShape)
-                        .background(RoseTintMedium),
+                        .background(c.roseTintMedium),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Description,
                         contentDescription = null,
-                        tint = Primary,
+                        tint = c.primary,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -96,13 +92,13 @@ fun TermsOfServiceBottomSheet(
                         fontFamily = LiterataFontFamily,
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Primary
+                        color = c.primary
                     )
                     Text(
                         text = stringResource(R.string.terms_last_updated),
                         fontFamily = ManropeFontFamily,
                         fontSize = 12.sp,
-                        color = TextMuted
+                        color = c.textMuted
                     )
                 }
             }
@@ -155,7 +151,7 @@ fun TermsOfServiceBottomSheet(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
+                colors = CardDefaults.cardColors(containerColor = c.cardSurface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
             ) {
                 Column(
@@ -170,7 +166,7 @@ fun TermsOfServiceBottomSheet(
                         text = stringResource(R.string.tos_section_1_body)
                     )
 
-                    HorizontalDivider(color = DividerSubtle, thickness = 1.dp)
+                    HorizontalDivider(color = c.dividerSubtle, thickness = 1.dp)
 
                     TermsParagraphItem(
                         number = "2",
@@ -178,7 +174,7 @@ fun TermsOfServiceBottomSheet(
                         text = stringResource(R.string.tos_section_2_body)
                     )
 
-                    HorizontalDivider(color = DividerSubtle, thickness = 1.dp)
+                    HorizontalDivider(color = c.dividerSubtle, thickness = 1.dp)
 
                     TermsParagraphItem(
                         number = "3",
@@ -186,7 +182,7 @@ fun TermsOfServiceBottomSheet(
                         text = stringResource(R.string.tos_section_3_body)
                     )
 
-                    HorizontalDivider(color = DividerSubtle, thickness = 1.dp)
+                    HorizontalDivider(color = c.dividerSubtle, thickness = 1.dp)
 
                     TermsParagraphItem(
                         number = "4",
@@ -205,7 +201,7 @@ fun TermsOfServiceBottomSheet(
                     .fillMaxWidth()
                     .height(48.dp),
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Primary)
+                colors = ButtonDefaults.buttonColors(containerColor = c.primary)
             ) {
                 Text(
                     text = stringResource(R.string.tos_agree_button),
@@ -226,13 +222,14 @@ private fun TermsParagraphItem(
     title: String,
     text: String
 ) {
+    val c = LumiThemeDefaults.colors
     Column {
         Text(
             text = stringResource(R.string.tos_numbered_title, number, title),
             fontFamily = LiterataFontFamily,
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
-            color = TextPrimary
+            color = c.textPrimary
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
@@ -240,7 +237,7 @@ private fun TermsParagraphItem(
             fontFamily = ManropeFontFamily,
             fontSize = 13.sp,
             lineHeight = 18.sp,
-            color = TextMuted
+            color = c.textMuted
         )
     }
 }

@@ -16,14 +16,16 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
-import com.nebulatech.lumi.ui.theme.DividerSubtle
-import com.nebulatech.lumi.ui.theme.RoseTintLightest
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 
 fun Modifier.shimmerEffect(
     shape: Shape = RoundedCornerShape(16.dp),
-    baseColor: Color = DividerSubtle,
-    highlightColor: Color = RoseTintLightest
+    baseColor: Color? = null,
+    highlightColor: Color? = null,
 ): Modifier = composed {
+    val c = LumiThemeDefaults.colors
+    val resolvedBase = baseColor ?: c.dividerSubtle
+    val resolvedHighlight = highlightColor ?: c.roseTintLightest
     val transition = rememberInfiniteTransition(label = "ShimmerTransition")
     val translateAnim = transition.animateFloat(
         initialValue = -300f,
@@ -37,9 +39,9 @@ fun Modifier.shimmerEffect(
 
     val brush = Brush.linearGradient(
         colors = listOf(
-            baseColor,
-            highlightColor,
-            baseColor
+            resolvedBase,
+            resolvedHighlight,
+            resolvedBase
         ),
         start = Offset(x = translateAnim.value, y = translateAnim.value),
         end = Offset(x = translateAnim.value + 400f, y = translateAnim.value + 400f)

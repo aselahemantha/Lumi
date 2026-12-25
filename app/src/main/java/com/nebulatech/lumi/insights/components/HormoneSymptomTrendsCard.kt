@@ -35,18 +35,9 @@ import com.nebulatech.lumi.R
 import com.nebulatech.lumi.data.model.CyclePhase
 import com.nebulatech.lumi.insights.SymptomTrendPoint
 import com.nebulatech.lumi.ui.theme.LiterataFontFamily
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 import com.nebulatech.lumi.ui.theme.ManropeFontFamily
-import com.nebulatech.lumi.ui.theme.Primary
 import com.nebulatech.lumi.ui.theme.DestructiveRed
-import com.nebulatech.lumi.ui.theme.DividerSubtle
-import com.nebulatech.lumi.ui.theme.PrimaryContainer
-import com.nebulatech.lumi.ui.theme.PrimaryDark
-import com.nebulatech.lumi.ui.theme.RoseTintLight
-import com.nebulatech.lumi.ui.theme.RoseTintLightest
-import com.nebulatech.lumi.ui.theme.SurfaceWarm
-import com.nebulatech.lumi.ui.theme.TextMuted
-import com.nebulatech.lumi.ui.theme.TextPrimary
-import com.nebulatech.lumi.ui.theme.TextSubtle
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -57,6 +48,7 @@ fun HormonePhaseStatusCard(
     cycleLength: Int = 28,
     loggedSymptoms: List<SymptomTrendPoint> = emptyList()
 ) {
+    val c = LumiThemeDefaults.colors
     val isOverdue = (currentPhase == CyclePhase.PERIOD_PREDICTED || currentPhase == CyclePhase.PERIOD_MISSED || currentPhase == CyclePhase.LATE_LUTEAL) && currentCycleDay > cycleLength
     val overdueDays = if (isOverdue) currentCycleDay - cycleLength else 0
 
@@ -120,7 +112,7 @@ fun HormonePhaseStatusCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = c.cardSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(
@@ -139,13 +131,13 @@ fun HormonePhaseStatusCard(
                         modifier = Modifier
                             .size(42.dp)
                             .clip(CircleShape)
-                            .background(if (isOverdue) RoseTintLight else RoseTintLightest),
+                            .background(if (isOverdue) c.roseTintLight else c.roseTintLightest),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Spa,
                             contentDescription = null,
-                            tint = if (isOverdue) DestructiveRed else Primary,
+                            tint = if (isOverdue) DestructiveRed else c.primary,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -158,14 +150,14 @@ fun HormonePhaseStatusCard(
                             fontFamily = LiterataFontFamily,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
-                            color = TextPrimary
+                            color = c.textPrimary
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = subtitleText,
                             fontFamily = ManropeFontFamily,
                             fontSize = 13.sp,
-                            color = if (isOverdue) DestructiveRed else TextMuted,
+                            color = if (isOverdue) DestructiveRed else c.textMuted,
                             fontWeight = if (isOverdue) FontWeight.Medium else FontWeight.Normal
                         )
                     }
@@ -174,7 +166,7 @@ fun HormonePhaseStatusCard(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
-                        .background(if (isOverdue) RoseTintLight else DividerSubtle)
+                        .background(if (isOverdue) c.roseTintLight else c.dividerSubtle)
                         .padding(horizontal = 10.dp, vertical = 6.dp)
                 ) {
                     Text(
@@ -182,13 +174,13 @@ fun HormonePhaseStatusCard(
                         fontFamily = ManropeFontFamily,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = if (isOverdue) DestructiveRed else Primary
+                        color = if (isOverdue) DestructiveRed else c.primary
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(18.dp))
-            HorizontalDivider(color = DividerSubtle, thickness = 1.dp)
+            HorizontalDivider(color = c.dividerSubtle, thickness = 1.dp)
             Spacer(modifier = Modifier.height(16.dp))
 
             // Hormone Levels Row (3 status blocks)
@@ -199,21 +191,21 @@ fun HormonePhaseStatusCard(
                 HormoneStatBlock(
                     label = "Estrogen",
                     value = estrogenLevel,
-                    accentColor = PrimaryContainer,
+                    accentColor = c.primaryContainer,
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 HormoneStatBlock(
                     label = "Progesterone",
                     value = progesteroneLevel,
-                    accentColor = PrimaryDark,
+                    accentColor = c.primary,
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 HormoneStatBlock(
                     label = "Energy State",
                     value = energyFocus,
-                    accentColor = Primary,
+                    accentColor = c.primary,
                     modifier = Modifier.weight(1.1f)
                 )
             }
@@ -227,7 +219,7 @@ fun HormonePhaseStatusCard(
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp,
-                    color = TextSubtle
+                    color = c.textSubtle
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 FlowRow(
@@ -239,7 +231,7 @@ fun HormonePhaseStatusCard(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(RoseTintLightest)
+                                .background(c.roseTintLightest)
                                 .padding(horizontal = 10.dp, vertical = 5.dp)
                         ) {
                             Text(
@@ -247,7 +239,7 @@ fun HormonePhaseStatusCard(
                                 fontFamily = ManropeFontFamily,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = Primary
+                                color = c.primary
                             )
                         }
                     }
@@ -264,17 +256,18 @@ private fun HormoneStatBlock(
     accentColor: Color,
     modifier: Modifier = Modifier
 ) {
+    val c = LumiThemeDefaults.colors
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
-            .background(SurfaceWarm)
+            .background(c.surfaceWarm)
             .padding(10.dp)
     ) {
         Text(
             text = label,
             fontFamily = ManropeFontFamily,
             fontSize = 11.sp,
-            color = TextMuted
+            color = c.textMuted
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(

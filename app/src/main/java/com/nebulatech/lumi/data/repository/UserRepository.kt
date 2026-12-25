@@ -28,6 +28,7 @@ interface UserRepository {
     suspend fun getUserProfile(userId: String): Result<UserProfile?, DataError.Local>
     fun getUserProfileFlow(userId: String): Flow<UserProfile?>
     suspend fun saveUserProfile(profile: UserProfile): EmptyResult<DataError.Local>
+    suspend fun updateUserName(userId: String, name: String): EmptyResult<DataError.Local>
     suspend fun updateEmailAndAuth(userId: String, email: String, supabaseUid: String): EmptyResult<DataError.Local>
     suspend fun clearAllData(): EmptyResult<DataError.Local>
 }
@@ -111,6 +112,25 @@ class RoomUserRepository(
             Result.Error(DataError.Local.UNKNOWN)
         }
     }
+
+    override suspend fun updateUserName(userId: String, name: String): EmptyResult<DataError.Local> =
+        withContext(Dispatchers.IO) {
+            val trimmed = name.trim()
+            if (trimmed.isEmpty()) return@withContext Result.Error(DataError.Local.UNKNOWN)
+            try {
+                val user = userDao.getUserById(userId) ?: return@withContext Result.Error(DataError.Local.NOT_FOUND)
+                userDao.insertOrUpdate(
+                    user.copy(
+                        name = trimmed,
+                        updatedAt = Instant.now().toString(),
+                    ),
+                )
+                Result.Success(Unit)
+            } catch (e: Exception) {
+                e.printStackTrace()
+                Result.Error(DataError.Local.UNKNOWN)
+            }
+        }
 
     override suspend fun updateEmailAndAuth(
         userId: String,

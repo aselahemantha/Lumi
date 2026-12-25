@@ -48,14 +48,9 @@ import com.nebulatech.lumi.home.components.HomeTab
 import com.nebulatech.lumi.home.components.LumiBottomNavigationBar
 import com.nebulatech.lumi.ui.theme.LiterataFontFamily
 import com.nebulatech.lumi.ui.theme.LumiTheme
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 import com.nebulatech.lumi.ui.theme.ManropeFontFamily
-import com.nebulatech.lumi.ui.theme.Primary
 import org.koin.androidx.compose.koinViewModel
-import com.nebulatech.lumi.ui.theme.Background
-import com.nebulatech.lumi.ui.theme.RoseTintLightest
-import com.nebulatech.lumi.ui.theme.TextMuted
-import com.nebulatech.lumi.ui.theme.TextPrimary
-import com.nebulatech.lumi.ui.theme.TextSecondary
 
 @Composable
 fun NotificationCenterScreen(
@@ -63,6 +58,7 @@ fun NotificationCenterScreen(
     onNavigateBack: () -> Unit = {},
     onTabSelected: (HomeTab) -> Unit = {}
 ) {
+    val c = LumiThemeDefaults.colors
     val viewModel: NotificationCenterViewModel = koinViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val tracker = LocalAnalyticsTracker.current
@@ -82,14 +78,14 @@ fun NotificationCenterScreen(
                     modifier = Modifier
                         .size(42.dp)
                         .clip(CircleShape)
-                        .background(RoseTintLightest)
+                        .background(c.roseTintLightest)
                         .clickable { onNavigateBack() },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                         contentDescription = stringResource(R.string.back_button),
-                        tint = Primary,
+                        tint = c.primary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -100,7 +96,7 @@ fun NotificationCenterScreen(
                         fontFamily = ManropeFontFamily,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Primary,
+                        color = c.primary,
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
                             .clickable {
@@ -121,7 +117,7 @@ fun NotificationCenterScreen(
                 onTabSelected = onTabSelected
             )
         },
-        containerColor = Background
+        containerColor = c.background
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -137,14 +133,14 @@ fun NotificationCenterScreen(
                     fontFamily = LiterataFontFamily,
                     fontSize = 32.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Primary
+                    color = c.primary
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = stringResource(R.string.notification_center_subtitle),
                     fontFamily = ManropeFontFamily,
                     fontSize = 15.sp,
-                    color = TextSecondary
+                    color = c.textSecondary
                 )
             }
 
@@ -155,7 +151,7 @@ fun NotificationCenterScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    colors = CardDefaults.cardColors(containerColor = c.cardSurface),
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
                 ) {
                     Column(
@@ -168,13 +164,13 @@ fun NotificationCenterScreen(
                             modifier = Modifier
                                 .size(64.dp)
                                 .clip(CircleShape)
-                                .background(RoseTintLightest),
+                                .background(c.roseTintLightest),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.NotificationsNone,
                                 contentDescription = null,
-                                tint = Primary,
+                                tint = c.primary,
                                 modifier = Modifier.size(32.dp)
                             )
                         }
@@ -186,7 +182,7 @@ fun NotificationCenterScreen(
                             fontFamily = LiterataFontFamily,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold,
-                            color = TextPrimary
+                            color = c.textPrimary
                         )
 
                         Spacer(modifier = Modifier.height(6.dp))
@@ -196,7 +192,7 @@ fun NotificationCenterScreen(
                             fontFamily = ManropeFontFamily,
                             fontSize = 13.sp,
                             lineHeight = 20.sp,
-                            color = TextMuted,
+                            color = c.textMuted,
                             textAlign = TextAlign.Center
                         )
 
@@ -210,7 +206,7 @@ fun NotificationCenterScreen(
                             Icon(
                                 imageVector = Icons.Outlined.NotificationsActive,
                                 contentDescription = null,
-                                tint = Primary,
+                                tint = c.primary,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.size(8.dp))
@@ -218,7 +214,7 @@ fun NotificationCenterScreen(
                                 text = stringResource(R.string.send_test_notification),
                                 fontFamily = ManropeFontFamily,
                                 fontWeight = FontWeight.Bold,
-                                color = Primary
+                                color = c.primary
                             )
                         }
                     }

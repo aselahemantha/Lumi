@@ -58,20 +58,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nebulatech.lumi.BuildConfig
 import com.nebulatech.lumi.R
-import com.nebulatech.lumi.ui.theme.Background
 import com.nebulatech.lumi.ui.theme.ChartFsh
 import com.nebulatech.lumi.ui.theme.LiterataFontFamily
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 import com.nebulatech.lumi.ui.theme.ManropeFontFamily
-import com.nebulatech.lumi.ui.theme.Primary
-import com.nebulatech.lumi.ui.theme.RoseTintMedium
 import com.nebulatech.lumi.ui.theme.SuccessContainer
 import com.nebulatech.lumi.ui.theme.SuccessGreen
-import com.nebulatech.lumi.ui.theme.SurfaceContainerHighest
-import com.nebulatech.lumi.ui.theme.TextHint
-import com.nebulatech.lumi.ui.theme.TextMuted
-import com.nebulatech.lumi.ui.theme.TextPrimary
-import com.nebulatech.lumi.ui.theme.TextSecondary
-import com.nebulatech.lumi.ui.theme.TextStrong
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -83,6 +75,7 @@ import java.net.URL
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ContactDeveloperBottomSheet(onDismissRequest: () -> Unit, modifier: Modifier = Modifier) {
+    val c = LumiThemeDefaults.colors
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -97,7 +90,7 @@ fun ContactDeveloperBottomSheet(onDismissRequest: () -> Unit, modifier: Modifier
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        containerColor = Background,
+        containerColor = c.background,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         modifier = modifier,
     ) {
@@ -122,13 +115,13 @@ fun ContactDeveloperBottomSheet(onDismissRequest: () -> Unit, modifier: Modifier
                         modifier = Modifier
                             .size(46.dp)
                             .clip(CircleShape)
-                            .background(RoseTintMedium),
+                            .background(c.roseTintMedium),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             imageVector = if (isSentSuccess) Icons.Outlined.CheckCircle else Icons.Outlined.MailOutline,
                             contentDescription = null,
-                            tint = Primary,
+                            tint = c.primary,
                             modifier = Modifier.size(24.dp),
                         )
                     }
@@ -138,13 +131,13 @@ fun ContactDeveloperBottomSheet(onDismissRequest: () -> Unit, modifier: Modifier
                             fontFamily = LiterataFontFamily,
                             fontSize = 22.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Primary,
+                            color = c.primary,
                         )
                         Text(
                             text = if (isSentSuccess) "Thank you for your feedback" else "Send a note to Asela Hemantha",
                             fontFamily = ManropeFontFamily,
                             fontSize = 13.sp,
-                            color = TextMuted,
+                            color = c.textMuted,
                         )
                     }
                 }
@@ -153,7 +146,7 @@ fun ContactDeveloperBottomSheet(onDismissRequest: () -> Unit, modifier: Modifier
                     Icon(
                         imageVector = Icons.Outlined.Close,
                         contentDescription = stringResource(R.string.close_desc),
-                        tint = TextSecondary,
+                        tint = c.textSecondary,
                     )
                 }
             }
@@ -190,7 +183,7 @@ fun ContactDeveloperBottomSheet(onDismissRequest: () -> Unit, modifier: Modifier
                         fontFamily = LiterataFontFamily,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary,
+                        color = c.textPrimary,
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
@@ -204,7 +197,7 @@ fun ContactDeveloperBottomSheet(onDismissRequest: () -> Unit, modifier: Modifier
                         fontSize = 14.sp,
                         lineHeight = 20.sp,
                         textAlign = TextAlign.Center,
-                        color = TextMuted,
+                        color = c.textMuted,
                         modifier = Modifier.padding(horizontal = 12.dp),
                     )
 
@@ -216,7 +209,7 @@ fun ContactDeveloperBottomSheet(onDismissRequest: () -> Unit, modifier: Modifier
                             .fillMaxWidth()
                             .height(48.dp),
                         shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Primary),
+                        colors = ButtonDefaults.buttonColors(containerColor = c.primary),
                     ) {
                         Text(
                             text = stringResource(R.string.done_button),
@@ -234,7 +227,7 @@ fun ContactDeveloperBottomSheet(onDismissRequest: () -> Unit, modifier: Modifier
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .background(Color.White)
+                        .background(c.cardSurface)
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -243,7 +236,7 @@ fun ContactDeveloperBottomSheet(onDismissRequest: () -> Unit, modifier: Modifier
                             fontFamily = ManropeFontFamily,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
-                            color = TextSecondary,
+                            color = c.textSecondary,
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
@@ -251,7 +244,7 @@ fun ContactDeveloperBottomSheet(onDismissRequest: () -> Unit, modifier: Modifier
                             fontFamily = ManropeFontFamily,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = Primary,
+                            color = c.primary,
                         )
                     }
                 }
@@ -264,7 +257,7 @@ fun ContactDeveloperBottomSheet(onDismissRequest: () -> Unit, modifier: Modifier
                     fontFamily = ManropeFontFamily,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = TextStrong,
+                    color = c.textStrong,
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 OutlinedTextField(
@@ -275,19 +268,19 @@ fun ContactDeveloperBottomSheet(onDismissRequest: () -> Unit, modifier: Modifier
                             text = stringResource(R.string.email_placeholder),
                             fontFamily = ManropeFontFamily,
                             fontSize = 14.sp,
-                            color = TextHint,
+                            color = c.textSubtle,
                         )
                     },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White,
-                        focusedBorderColor = Primary,
-                        unfocusedBorderColor = SurfaceContainerHighest,
-                        focusedTextColor = TextPrimary,
-                        unfocusedTextColor = TextPrimary,
+                        focusedContainerColor = c.cardSurface,
+                        unfocusedContainerColor = c.cardSurface,
+                        focusedBorderColor = c.primary,
+                        unfocusedBorderColor = c.borderSoft,
+                        focusedTextColor = c.textPrimary,
+                        unfocusedTextColor = c.textPrimary,
                     ),
                 )
 
@@ -299,7 +292,7 @@ fun ContactDeveloperBottomSheet(onDismissRequest: () -> Unit, modifier: Modifier
                     fontFamily = ManropeFontFamily,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = TextStrong,
+                    color = c.textStrong,
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 OutlinedTextField(
@@ -309,12 +302,12 @@ fun ContactDeveloperBottomSheet(onDismissRequest: () -> Unit, modifier: Modifier
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White,
-                        focusedBorderColor = Primary,
-                        unfocusedBorderColor = SurfaceContainerHighest,
-                        focusedTextColor = TextPrimary,
-                        unfocusedTextColor = TextPrimary,
+                        focusedContainerColor = c.cardSurface,
+                        unfocusedContainerColor = c.cardSurface,
+                        focusedBorderColor = c.primary,
+                        unfocusedBorderColor = c.borderSoft,
+                        focusedTextColor = c.textPrimary,
+                        unfocusedTextColor = c.textPrimary,
                     ),
                 )
 
@@ -326,7 +319,7 @@ fun ContactDeveloperBottomSheet(onDismissRequest: () -> Unit, modifier: Modifier
                     fontFamily = ManropeFontFamily,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = TextStrong,
+                    color = c.textStrong,
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 OutlinedTextField(
@@ -337,7 +330,7 @@ fun ContactDeveloperBottomSheet(onDismissRequest: () -> Unit, modifier: Modifier
                             text = stringResource(R.string.message_placeholder),
                             fontFamily = ManropeFontFamily,
                             fontSize = 14.sp,
-                            color = TextHint,
+                            color = c.textSubtle,
                         )
                     },
                     minLines = 4,
@@ -345,12 +338,12 @@ fun ContactDeveloperBottomSheet(onDismissRequest: () -> Unit, modifier: Modifier
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White,
-                        focusedBorderColor = Primary,
-                        unfocusedBorderColor = SurfaceContainerHighest,
-                        focusedTextColor = TextPrimary,
-                        unfocusedTextColor = TextPrimary,
+                        focusedContainerColor = c.cardSurface,
+                        unfocusedContainerColor = c.cardSurface,
+                        focusedBorderColor = c.primary,
+                        unfocusedBorderColor = c.borderSoft,
+                        focusedTextColor = c.textPrimary,
+                        unfocusedTextColor = c.textPrimary,
                     ),
                 )
 
@@ -404,7 +397,7 @@ fun ContactDeveloperBottomSheet(onDismissRequest: () -> Unit, modifier: Modifier
                         .fillMaxWidth()
                         .height(50.dp),
                     shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Primary),
+                    colors = ButtonDefaults.buttonColors(containerColor = c.primary),
                 ) {
                     if (isSending) {
                         CircularProgressIndicator(
@@ -462,7 +455,7 @@ fun ContactDeveloperBottomSheet(onDismissRequest: () -> Unit, modifier: Modifier
                         .fillMaxWidth()
                         .height(46.dp),
                     shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = TextSecondary),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = c.textSecondary),
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,

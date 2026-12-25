@@ -2,6 +2,9 @@ package com.nebulatech.lumi.profile
 
 import android.app.Activity
 import android.content.Intent
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -21,8 +24,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -30,6 +33,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,21 +49,25 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nebulatech.lumi.R
 import com.nebulatech.lumi.analytics.AnalyticsConstants
 import com.nebulatech.lumi.analytics.LocalAnalyticsTracker
+import com.nebulatech.lumi.core.AppPreferences
 import com.nebulatech.lumi.core.ObserveAsEvents
 import com.nebulatech.lumi.data.model.PrimaryGoal
 import com.nebulatech.lumi.home.components.HomeTab
 import com.nebulatech.lumi.home.components.LumiBottomNavigationBar
 import com.nebulatech.lumi.notifications.LumiNotificationScheduler
 import com.nebulatech.lumi.profile.components.AppSettingsCard
+import com.nebulatech.lumi.profile.components.CycleHistoryEditorBottomSheet
 import com.nebulatech.lumi.profile.components.DataPrivacyBottomSheet
 import com.nebulatech.lumi.profile.components.EditHealthProfileBottomSheet
 import com.nebulatech.lumi.profile.components.HealthProfileCard
@@ -69,18 +78,15 @@ import com.nebulatech.lumi.profile.components.TermsOfServiceBottomSheet
 import com.nebulatech.lumi.security.BiometricAuthManager
 import com.nebulatech.lumi.ui.theme.LiterataFontFamily
 import com.nebulatech.lumi.ui.theme.LumiTheme
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 import com.nebulatech.lumi.ui.theme.ManropeFontFamily
-import com.nebulatech.lumi.ui.theme.Primary
 import org.koin.androidx.compose.koinViewModel
-import com.nebulatech.lumi.ui.theme.Background
-import com.nebulatech.lumi.ui.theme.OutlineVariant
-import com.nebulatech.lumi.ui.theme.RoseTintLight
-import com.nebulatech.lumi.ui.theme.TextMuted
-import com.nebulatech.lumi.ui.theme.TextSecondary
-import com.nebulatech.lumi.ui.theme.TextStrong
+import java.io.File
+import java.time.LocalDate
 
 @Composable
 fun ProfileTopBar(modifier: Modifier = Modifier, onNotificationClick: () -> Unit = {}) {
+    val c = LumiThemeDefaults.colors
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -94,14 +100,14 @@ fun ProfileTopBar(modifier: Modifier = Modifier, onNotificationClick: () -> Unit
             fontFamily = LiterataFontFamily,
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
-            color = Primary,
+            color = c.primary,
         )
 
         IconButton(onClick = onNotificationClick) {
             Icon(
                 imageVector = Icons.Outlined.Notifications,
                 contentDescription = stringResource(R.string.notifications_desc),
-                tint = TextStrong,
+                tint = c.textStrong,
                 modifier = Modifier.size(24.dp),
             )
         }
@@ -114,17 +120,59 @@ fun ProfileScreen(
     onTabSelected: (HomeTab) -> Unit = {},
     onNotificationClick: () -> Unit = {},
 ) {
+    val c = LumiThemeDefaults.colors
     val context = LocalContext.current
     val profileVm: ProfileViewModel = koinViewModel()
     val state by profileVm.state.collectAsStateWithLifecycle()
+    val themeMode by AppPreferences.themeModeFlow.collectAsStateWithLifecycle()
     val tracker = LocalAnalyticsTracker.current
 
     var showEditSheet by remember { mutableStateOf(false) }
+    var showCycleHistorySheet by remember { mutableStateOf(false) }
     var showPrivacySheet by remember { mutableStateOf(false) }
     var showHelpSheet by remember { mutableStateOf(false) }
     var showTermsSheet by remember { mutableStateOf(false) }
     var showContactDevSheet by remember { mutableStateOf(false) }
     var showLogoutDialog by remember { mutableStateOf(false) }
+
+    var pendingBackupBytes by remember { mutableStateOf<ByteArray?>(null) }
+    var pendingRestoreBytes by remember { mutableStateOf<ByteArray?>(null) }
+
+    val saveBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/octet-stream"),
+    ) { uri ->
+        val bytes = pendingBackupBytes
+        pendingBackupBytes = null
+        if (uri != null && bytes != null) {
+            runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(bytes)
+                }
+            }.onSuccess {
+                Toast.makeText(context, "Encrypted backup saved", Toast.LENGTH_SHORT).show()
+            }.onFailure { err ->
+                Toast.makeText(context, "Failed to save backup: ${err.message}", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    val openBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            }.onSuccess { bytes ->
+                if (bytes != null && bytes.isNotEmpty()) {
+                    pendingRestoreBytes = bytes
+                } else {
+                    Toast.makeText(context, "Selected backup file is empty", Toast.LENGTH_SHORT).show()
+                }
+            }.onFailure { err ->
+                Toast.makeText(context, "Unable to read file: ${err.message}", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
 
     ObserveAsEvents(profileVm.events) { event ->
         when (event) {
@@ -137,6 +185,40 @@ fun ProfileScreen(
                     putExtra(Intent.EXTRA_TEXT, event.csvContent)
                 }
                 context.startActivity(Intent.createChooser(intent, "Export Lumi Health Summary"))
+            }
+
+            is ProfileEvent.SharePdfReport -> {
+                runCatching {
+                    val file = File(event.pdfPath)
+                    val uri = FileProvider.getUriForFile(
+                        context,
+                        "${context.packageName}.fileprovider",
+                        file,
+                    )
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "application/pdf"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        putExtra(Intent.EXTRA_SUBJECT, "Lumi Clinical Cycle Report")
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    context.startActivity(Intent.createChooser(intent, "Share Lumi PDF Report"))
+                }.onFailure { err ->
+                    Toast.makeText(context, "Could not share PDF: ${err.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+
+            is ProfileEvent.WriteEncryptedBackup -> {
+                pendingBackupBytes = event.bytes
+                saveBackupLauncher.launch("lumi-backup-${LocalDate.now()}.lumi")
+            }
+
+            ProfileEvent.BackupRestored -> {
+                LumiNotificationScheduler.scheduleAllReminders(context)
+                Toast.makeText(context, "Backup restored successfully", Toast.LENGTH_LONG).show()
+            }
+
+            is ProfileEvent.BackupError -> {
+                Toast.makeText(context, event.message, Toast.LENGTH_LONG).show()
             }
 
             ProfileEvent.LoggedOutAndAppClosed -> {
@@ -155,7 +237,7 @@ fun ProfileScreen(
                 onTabSelected = onTabSelected,
             )
         },
-        containerColor = Background,
+        containerColor = c.background,
     ) { innerPadding ->
         if (state.isLoading) {
             com.nebulatech.lumi.profile.components.ProfileScreenSkeleton(
@@ -176,7 +258,7 @@ fun ProfileScreen(
                     trackingDuration = state.trackingDuration.ifBlank { "Tracking with Lumi" },
                 )
 
-                // 2. Health Profile Card (Editable)
+                // 2. Health Profile Card (Editable + Cycle History)
                 HealthProfileCard(
                     cycleLengthDays = state.cycleLength,
                     periodDurationDays = state.periodDuration,
@@ -185,16 +267,25 @@ fun ProfileScreen(
                         tracker.trackButtonClick("btn_edit_health_profile", AnalyticsConstants.Screens.PROFILE)
                         showEditSheet = true
                     },
+                    onManageCyclesClick = {
+                        tracker.trackButtonClick("btn_manage_cycle_history", AnalyticsConstants.Screens.PROFILE)
+                        showCycleHistorySheet = true
+                    },
                 )
 
-                // 3. App Settings Card (with expanding reminder manager & privacy sheet)
+                // 3. App Settings Card (Theme, Reminders with custom times, Biometric, Privacy)
                 AppSettingsCard(
+                    themeMode = themeMode,
+                    onThemeModeChange = { mode ->
+                        AppPreferences.setThemeMode(context, mode)
+                    },
                     notificationsEnabled = state.notificationsEnabled,
                     notifDailyLog = state.notifDailyLog,
                     notifMorningBbt = state.notifMorningBbt,
                     notifPeriodAlerts = state.notifPeriodAlerts,
                     notifFertilityAlerts = state.notifFertilityAlerts,
                     notifPhaseInsights = state.notifPhaseInsights,
+                    reminderTimes = state.reminderTimes,
                     onNotificationsToggle = { enabled ->
                         tracker.trackButtonClick(
                             buttonName = AnalyticsConstants.Buttons.TOGGLE_NOTIFICATIONS,
@@ -215,6 +306,10 @@ fun ProfileScreen(
                             extraParams = mapOf("type" to type, "enabled" to enabled),
                         )
                         profileVm.onAction(ProfileAction.ToggleNotificationSetting(type, enabled))
+                    },
+                    onReminderTimeChange = { type, hour, minute ->
+                        profileVm.onAction(ProfileAction.UpdateNotificationTime(type, hour, minute))
+                        LumiNotificationScheduler.scheduleAllReminders(context)
                     },
                     onPrivacyClick = {
                         tracker.trackButtonClick("btn_privacy_settings", AnalyticsConstants.Screens.PROFILE)
@@ -252,19 +347,45 @@ fun ProfileScreen(
         // Edit Health Profile Bottom Sheet Modal
         if (showEditSheet) {
             EditHealthProfileBottomSheet(
+                initialName = state.userName,
+                initialAge = state.age,
+                initialWeight = state.weight,
+                initialWeightUnit = state.weightUnit,
+                initialHealthConditions = state.healthConditions,
+                initialTempUnit = state.preferredTempUnit,
                 initialCycleLength = state.cycleLength,
                 initialPeriodDuration = state.periodDuration,
                 initialPrimaryGoal = state.primaryGoal.toDisplayName(),
                 onDismissRequest = { showEditSheet = false },
-                onSave = { newLength, newDuration, newGoal ->
+                onSave = { name, age, weight, weightUnit, conditions, tempUnit, newLength, newDuration, newGoal ->
+                    AppPreferences.setTemperatureUnit(context, tempUnit)
                     profileVm.onAction(
                         ProfileAction.UpdateHealthProfile(
                             cycleLength = newLength,
                             periodDuration = newDuration,
                             primaryGoal = newGoal.toPrimaryGoal(),
+                            userName = name,
+                            age = age,
+                            weight = weight,
+                            weightUnit = weightUnit,
+                            healthConditions = conditions,
                         ),
                     )
                     showEditSheet = false
+                },
+            )
+        }
+
+        // Cycle History Editor Bottom Sheet
+        if (showCycleHistorySheet) {
+            CycleHistoryEditorBottomSheet(
+                cycles = state.cycles,
+                onDismissRequest = { showCycleHistorySheet = false },
+                onUpdateCycle = { updated ->
+                    profileVm.onAction(ProfileAction.UpdateCycle(updated))
+                },
+                onDeleteCycle = { cycleId ->
+                    profileVm.onAction(ProfileAction.DeleteCycle(cycleId))
                 },
             )
         }
@@ -276,10 +397,84 @@ fun ProfileScreen(
                 onExportCsv = {
                     profileVm.onAction(ProfileAction.ExportHealthSummaryCsv)
                 },
+                onExportPdf = {
+                    profileVm.onAction(ProfileAction.ExportClinicalPdf)
+                },
+                onCreateBackup = { passphrase ->
+                    profileVm.onAction(ProfileAction.CreateEncryptedBackup(passphrase))
+                },
+                onRestoreBackupRequest = {
+                    openBackupLauncher.launch(arrayOf("*/*"))
+                },
                 onDeleteAllData = {
                     LumiNotificationScheduler.cancelAllReminders(context)
                     BiometricAuthManager.setBiometricEnabled(context, false)
                     profileVm.onAction(ProfileAction.LogoutAndClearData)
+                },
+            )
+        }
+
+        // Restore Backup Passphrase Prompt
+        pendingRestoreBytes?.let { bytes ->
+            var passphrase by remember { mutableStateOf("") }
+            AlertDialog(
+                onDismissRequest = { pendingRestoreBytes = null },
+                containerColor = c.cardSurface,
+                shape = RoundedCornerShape(24.dp),
+                title = {
+                    Text(
+                        text = "Restore Encrypted Backup",
+                        fontFamily = LiterataFontFamily,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = c.primary,
+                    )
+                },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = "Enter the passphrase used when creating this .lumi backup. Restoring replaces your current local records.",
+                            fontFamily = ManropeFontFamily,
+                            fontSize = 12.sp,
+                            color = c.textMuted,
+                        )
+                        OutlinedTextField(
+                            value = passphrase,
+                            onValueChange = { passphrase = it },
+                            label = { Text("Passphrase") },
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = c.primary,
+                                unfocusedBorderColor = c.borderSoft,
+                                focusedTextColor = c.textPrimary,
+                                unfocusedTextColor = c.textPrimary,
+                            ),
+                        )
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            if (passphrase.isNotEmpty()) {
+                                pendingRestoreBytes = null
+                                profileVm.onAction(ProfileAction.RestoreEncryptedBackup(bytes, passphrase))
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = c.primary),
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Text("Restore", color = Color.White, fontFamily = ManropeFontFamily, fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    OutlinedButton(
+                        onClick = { pendingRestoreBytes = null },
+                        shape = RoundedCornerShape(12.dp),
+                    ) {
+                        Text(stringResource(R.string.cancel_button), fontFamily = ManropeFontFamily, color = c.textPrimary)
+                    }
                 },
             )
         }
@@ -313,7 +508,7 @@ fun ProfileScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(28.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    colors = CardDefaults.cardColors(containerColor = c.cardSurface),
                     elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
                 ) {
                     Column(
@@ -322,49 +517,45 @@ fun ProfileScreen(
                             .padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        // Top Icon Badge
                         Box(
                             modifier = Modifier
                                 .size(56.dp)
                                 .clip(CircleShape)
-                                .background(RoseTintLight),
+                                .background(c.roseTintLight),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Outlined.Logout,
                                 contentDescription = null,
-                                tint = Primary,
+                                tint = c.primary,
                                 modifier = Modifier.size(26.dp),
                             )
                         }
 
                         Spacer(modifier = Modifier.height(16.dp))
 
-                        // Title
                         Text(
                             text = stringResource(R.string.logout_dialog_title),
                             fontFamily = LiterataFontFamily,
                             fontSize = 22.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Primary,
+                            color = c.primary,
                             textAlign = TextAlign.Center,
                         )
 
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        // Message
                         Text(
                             text = stringResource(R.string.logout_dialog_message),
                             fontFamily = ManropeFontFamily,
                             fontSize = 13.sp,
                             lineHeight = 20.sp,
-                            color = TextMuted,
+                            color = c.textMuted,
                             textAlign = TextAlign.Center,
                         )
 
                         Spacer(modifier = Modifier.height(24.dp))
 
-                        // Action Buttons Row
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -376,8 +567,8 @@ fun ProfileScreen(
                                     .weight(1f)
                                     .height(46.dp),
                                 shape = RoundedCornerShape(14.dp),
-                                border = BorderStroke(1.dp, OutlineVariant),
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = TextSecondary),
+                                border = BorderStroke(1.dp, c.outlineVariant),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = c.textSecondary),
                             ) {
                                 Text(
                                     text = stringResource(R.string.cancel_button),
@@ -398,13 +589,14 @@ fun ProfileScreen(
                                     .weight(1f)
                                     .height(46.dp),
                                 shape = RoundedCornerShape(14.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = Primary),
+                                colors = ButtonDefaults.buttonColors(containerColor = c.primary),
                             ) {
                                 Text(
                                     text = stringResource(R.string.logout_button),
                                     fontFamily = ManropeFontFamily,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
+                                    color = Color.White,
                                 )
                             }
                         }

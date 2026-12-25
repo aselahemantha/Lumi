@@ -49,7 +49,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nebulatech.lumi.R
-import com.nebulatech.lumi.ui.theme.TextPrimary
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -64,9 +64,10 @@ fun HealthProfileCard(
     onConditionToggle: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val c = LumiThemeDefaults.colors
     Card(
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
+            containerColor = c.cardSurface
         ),
         shape = RoundedCornerShape(24.dp),
         elevation = CardDefaults.cardElevation(
@@ -103,10 +104,10 @@ fun HealthProfileCard(
                         focusedBorderColor = MaterialTheme.colorScheme.primary,
                         unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
                         cursorColor = MaterialTheme.colorScheme.primary,
-                        focusedTextColor = TextPrimary,
-                        unfocusedTextColor = TextPrimary,
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White
+                        focusedTextColor = c.textPrimary,
+                        unfocusedTextColor = c.textPrimary,
+                        focusedContainerColor = c.surfaceSoft,
+                        unfocusedContainerColor = c.surfaceSoft
                     ),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -128,7 +129,7 @@ fun HealthProfileCard(
                             BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                             RoundedCornerShape(16.dp)
                         )
-                        .background(Color.White),
+                        .background(c.surfaceSoft),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     // Weight input text field
@@ -150,7 +151,7 @@ fun HealthProfileCard(
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                color = TextPrimary
+                                color = c.textPrimary
                             ),
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -193,7 +194,7 @@ fun HealthProfileCard(
                             expanded = dropdownExpanded,
                             onDismissRequest = { dropdownExpanded = false },
                             shape = RoundedCornerShape(16.dp),
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            containerColor = c.cardSurface,
                             tonalElevation = 0.dp,
                             shadowElevation = 6.dp,
                             modifier = Modifier.border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), RoundedCornerShape(16.dp))
@@ -260,7 +261,7 @@ fun HealthProfileCard(
                         val chipBgColor = if (isSelected) {
                             MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
                         } else {
-                            MaterialTheme.colorScheme.surfaceContainerLowest
+                            c.surfaceSoft
                         }
                         val chipBorderColor = if (isSelected) {
                             MaterialTheme.colorScheme.primary

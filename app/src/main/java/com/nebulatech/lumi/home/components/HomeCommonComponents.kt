@@ -77,21 +77,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nebulatech.lumi.R
 import com.nebulatech.lumi.ui.theme.LiterataFontFamily
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 import com.nebulatech.lumi.ui.theme.ManropeFontFamily
-import com.nebulatech.lumi.ui.theme.Primary
-import com.nebulatech.lumi.ui.theme.BorderSoft
-import com.nebulatech.lumi.ui.theme.DividerSubtle
-import com.nebulatech.lumi.ui.theme.OutlineVariant
-import com.nebulatech.lumi.ui.theme.RoseTintLight
-import com.nebulatech.lumi.ui.theme.RoseTintLightest
-import com.nebulatech.lumi.ui.theme.RoseTintMedium
-import com.nebulatech.lumi.ui.theme.SurfaceContainer
-import com.nebulatech.lumi.ui.theme.TextHint
-import com.nebulatech.lumi.ui.theme.TextMuted
-import com.nebulatech.lumi.ui.theme.TextPrimary
-import com.nebulatech.lumi.ui.theme.TextSecondary
-import com.nebulatech.lumi.ui.theme.TextStrong
-import com.nebulatech.lumi.ui.theme.TextSubtle
 
 // ==========================================
 // 1. CYCLE RING WIDGET (Layout 2)
@@ -104,6 +91,7 @@ fun CycleRingWidget(
     progressRatio: Float = 0.85f,
     onClick: (() -> Unit)? = null
 ) {
+    val c = LumiThemeDefaults.colors
     val progressAnimatable = remember { Animatable(0f) }
 
     LaunchedEffect(progressRatio) {
@@ -129,7 +117,7 @@ fun CycleRingWidget(
             val strokeWidth = 22.dp.toPx()
             // Track background arc
             drawArc(
-                color = DividerSubtle,
+                color = c.dividerSubtle,
                 startAngle = -220f,
                 sweepAngle = 260f,
                 useCenter = false,
@@ -137,7 +125,7 @@ fun CycleRingWidget(
             )
             // Progress arc
             drawArc(
-                color = Primary,
+                color = c.primary,
                 startAngle = -220f,
                 sweepAngle = (260f * progressAnimatable.value).coerceIn(0f, 260f),
                 useCenter = false,
@@ -158,7 +146,7 @@ fun CycleRingWidget(
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 1.2.sp,
-                color = TextMuted
+                color = c.textMuted
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
@@ -167,7 +155,7 @@ fun CycleRingWidget(
                 fontSize = 46.sp,
                 lineHeight = 48.sp,
                 fontWeight = FontWeight.Bold,
-                color = Primary
+                color = c.primary
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
@@ -175,7 +163,7 @@ fun CycleRingWidget(
                 fontFamily = ManropeFontFamily,
                 fontSize = 13.sp,
                 lineHeight = 16.sp,
-                color = TextStrong,
+                color = c.textStrong,
                 textAlign = TextAlign.Center
             )
         }
@@ -191,10 +179,11 @@ fun LumiInsightCard(
     title: String = "Lumi Insight",
     text: String = "Listen to your body's natural rhythm today. Log your daily symptoms and flow to keep your cycle predictions accurate."
 ) {
+    val c = LumiThemeDefaults.colors
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = c.cardSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(
@@ -207,13 +196,13 @@ fun LumiInsightCard(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(CircleShape)
-                    .background(RoseTintLightest),
+                    .background(c.roseTintLightest),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Outlined.AutoAwesome,
                     contentDescription = null,
-                    tint = Primary,
+                    tint = c.primary,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -224,7 +213,7 @@ fun LumiInsightCard(
                     fontFamily = LiterataFontFamily,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Primary
+                    color = c.primary
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
@@ -232,7 +221,7 @@ fun LumiInsightCard(
                     fontFamily = ManropeFontFamily,
                     fontSize = 14.sp,
                     lineHeight = 21.sp,
-                    color = TextStrong
+                    color = c.textStrong
                 )
             }
         }
@@ -266,20 +255,21 @@ fun Next7DaysCalendarStrip(
     }
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
+        val c = LumiThemeDefaults.colors
         Text(
             text = stringResource(R.string.next_7_days_label),
             fontFamily = ManropeFontFamily,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.2.sp,
-            color = TextMuted,
+            color = c.textMuted,
             modifier = Modifier.padding(bottom = 12.dp, start = 4.dp)
         )
 
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
+            colors = CardDefaults.cardColors(containerColor = c.cardSurface),
             elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
         ) {
             Row(
@@ -298,17 +288,17 @@ fun Next7DaysCalendarStrip(
                             text = day.dayName,
                             fontFamily = ManropeFontFamily,
                             fontSize = 13.sp,
-                            color = if (day.isToday) Primary else TextMuted
+                            color = if (day.isToday) c.primary else c.textMuted
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Box(
                             modifier = Modifier
                                 .size(38.dp)
                                 .clip(CircleShape)
-                                .background(if (day.isToday) Primary else Color.Transparent)
+                                .background(if (day.isToday) c.primary else Color.Transparent)
                                 .border(
                                     width = if (day.hasPeriodDot && !day.isToday) 1.dp else 0.dp,
-                                    color = if (day.hasPeriodDot) Primary.copy(alpha = 0.5f) else Color.Transparent,
+                                    color = if (day.hasPeriodDot) c.primary.copy(alpha = 0.5f) else Color.Transparent,
                                     shape = CircleShape
                                 ),
                             contentAlignment = Alignment.Center
@@ -318,7 +308,7 @@ fun Next7DaysCalendarStrip(
                                 fontFamily = ManropeFontFamily,
                                 fontSize = 16.sp,
                                 fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Medium,
-                                color = if (day.isToday) Color.White else TextStrong
+                                color = if (day.isToday) Color.White else c.textStrong
                             )
                         }
                         if (day.hasPeriodDot) {
@@ -327,7 +317,7 @@ fun Next7DaysCalendarStrip(
                                     .padding(top = 4.dp)
                                     .size(4.dp)
                                     .clip(CircleShape)
-                                    .background(Primary)
+                                    .background(c.primary)
                             )
                         } else {
                             Spacer(modifier = Modifier.height(8.dp))
@@ -350,6 +340,7 @@ fun LateLutealHeaderCard(
     description: String = "Progesterone is dropping. You may notice shifts in energy and mood.",
     progressRatio: Float = 0.85f
 ) {
+    val c = LumiThemeDefaults.colors
     val progressAnimatable = remember { Animatable(0f) }
 
     LaunchedEffect(progressRatio) {
@@ -366,7 +357,7 @@ fun LateLutealHeaderCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = c.cardSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(
@@ -378,7 +369,7 @@ fun LateLutealHeaderCard(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))
-                    .background(RoseTintMedium)
+                    .background(c.roseTintMedium)
                     .padding(horizontal = 14.dp, vertical = 6.dp)
             ) {
                 Text(
@@ -387,7 +378,7 @@ fun LateLutealHeaderCard(
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp,
-                    color = Primary
+                    color = c.primary
                 )
             }
             Spacer(modifier = Modifier.height(16.dp))
@@ -396,7 +387,7 @@ fun LateLutealHeaderCard(
                 fontFamily = LiterataFontFamily,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
-                color = TextPrimary,
+                color = c.textPrimary,
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(8.dp))
@@ -404,7 +395,7 @@ fun LateLutealHeaderCard(
                 text = description,
                 fontFamily = ManropeFontFamily,
                 fontSize = 14.sp,
-                color = TextSecondary,
+                color = c.textSecondary,
                 textAlign = TextAlign.Center,
                 lineHeight = 20.sp
             )
@@ -415,8 +406,8 @@ fun LateLutealHeaderCard(
                     .fillMaxWidth()
                     .height(8.dp)
                     .clip(RoundedCornerShape(4.dp)),
-                color = Primary,
-                trackColor = BorderSoft
+                color = c.primary,
+                trackColor = c.borderSoft
             )
         }
     }
@@ -449,6 +440,7 @@ fun LogSymptomsSection(
     onSaveClick: () -> Unit = {},
     onViewAllClick: () -> Unit = {}
 ) {
+    val c = LumiThemeDefaults.colors
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -462,14 +454,14 @@ fun LogSymptomsSection(
                 fontFamily = LiterataFontFamily,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
-                color = TextPrimary
+                color = c.textPrimary
             )
             Text(
                 text = stringResource(R.string.view_all),
                 fontFamily = ManropeFontFamily,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
-                color = Primary,
+                color = c.primary,
                 modifier = Modifier.clickable { onViewAllClick() }
             )
         }
@@ -483,11 +475,11 @@ fun LogSymptomsSection(
         ) {
             symptoms.forEach { symptom ->
                 val cardColor = when {
-                    symptom.isSelected -> Primary
-                    symptom.isCustom -> SurfaceContainer
-                    else -> Color.White
+                    symptom.isSelected -> c.primary
+                    symptom.isCustom -> c.surfaceContainer
+                    else -> c.cardSurface
                 }
-                val contentColor = if (symptom.isSelected) Color.White else TextPrimary
+                val contentColor = if (symptom.isSelected) Color.White else c.textPrimary
 
                 Card(
                     modifier = Modifier
@@ -497,7 +489,7 @@ fun LogSymptomsSection(
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = cardColor),
                     elevation = CardDefaults.cardElevation(defaultElevation = if (symptom.isCustom) 0.dp else 1.dp),
-                    border = if (symptom.isCustom) BorderStroke(1.dp, OutlineVariant) else null
+                    border = if (symptom.isCustom) BorderStroke(1.dp, c.outlineVariant) else null
                 ) {
                     Column(
                         modifier = Modifier
@@ -533,7 +525,7 @@ fun LogSymptomsSection(
                 .fillMaxWidth()
                 .height(52.dp),
             shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Primary)
+            colors = ButtonDefaults.buttonColors(containerColor = c.primary)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
@@ -562,10 +554,11 @@ fun LumiInsightPinkCard(
     insightText: String = "Estrogen and progesterone taper down before your period. Staying well-hydrated and getting restful sleep can help ease pre-menstrual shifts.",
     actionText: String = "Action: Prioritize hydration and magnesium-rich foods today."
 ) {
+    val c = LumiThemeDefaults.colors
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = RoseTintLight),
+        colors = CardDefaults.cardColors(containerColor = c.roseTintLight),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
@@ -578,13 +571,13 @@ fun LumiInsightPinkCard(
                     modifier = Modifier
                         .size(36.dp)
                         .clip(CircleShape)
-                        .background(Color.White),
+                        .background(c.cardSurface),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Spa,
                         contentDescription = null,
-                        tint = Primary,
+                        tint = c.primary,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -595,7 +588,7 @@ fun LumiInsightPinkCard(
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp,
-                    color = TextMuted
+                    color = c.textMuted
                 )
             }
             Spacer(modifier = Modifier.height(10.dp))
@@ -604,12 +597,12 @@ fun LumiInsightPinkCard(
                 fontFamily = ManropeFontFamily,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
-                color = TextStrong
+                color = c.textStrong
             )
             Spacer(modifier = Modifier.height(14.dp))
             Card(
                 shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
+                colors = CardDefaults.cardColors(containerColor = c.cardSurface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Row(
@@ -621,7 +614,7 @@ fun LumiInsightPinkCard(
                     Icon(
                         imageVector = Icons.Outlined.Medication,
                         contentDescription = null,
-                        tint = Primary,
+                        tint = c.primary,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
@@ -630,7 +623,7 @@ fun LumiInsightPinkCard(
                         fontFamily = ManropeFontFamily,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary
+                        color = c.textPrimary
                     )
                 }
             }
@@ -646,10 +639,11 @@ fun ThirtyDayTrendsCard(
     modifier: Modifier = Modifier,
     mostFrequentSymptom: String? = null
 ) {
+    val c = LumiThemeDefaults.colors
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = c.cardSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(
@@ -667,12 +661,12 @@ fun ThirtyDayTrendsCard(
                     fontFamily = LiterataFontFamily,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
-                    color = TextPrimary
+                    color = c.textPrimary
                 )
                 Icon(
                     imageVector = Icons.Outlined.BarChart,
                     contentDescription = null,
-                    tint = TextStrong,
+                    tint = c.textStrong,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -683,7 +677,7 @@ fun ThirtyDayTrendsCard(
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp,
-                color = TextMuted
+                color = c.textMuted
             )
             Spacer(modifier = Modifier.height(4.dp))
             if (!mostFrequentSymptom.isNullOrBlank()) {
@@ -692,14 +686,14 @@ fun ThirtyDayTrendsCard(
                     fontFamily = ManropeFontFamily,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = TextPrimary
+                    color = c.textPrimary
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = stringResource(R.string.trends_subtitle),
                     fontFamily = ManropeFontFamily,
                     fontSize = 12.sp,
-                    color = TextSubtle
+                    color = c.textSubtle
                 )
             } else {
                 Text(
@@ -707,14 +701,14 @@ fun ThirtyDayTrendsCard(
                     fontFamily = ManropeFontFamily,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = TextSecondary
+                    color = c.textSecondary
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = stringResource(R.string.trends_empty_subtitle),
                     fontFamily = ManropeFontFamily,
                     fontSize = 12.sp,
-                    color = TextSubtle
+                    color = c.textSubtle
                 )
             }
         }
@@ -733,10 +727,11 @@ fun FertilityHeaderCard(
     onLogBBTClick: () -> Unit = {},
     onLogLHClick: () -> Unit = {}
 ) {
+    val c = LumiThemeDefaults.colors
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = RoseTintLightest),
+        colors = CardDefaults.cardColors(containerColor = c.roseTintLightest),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
@@ -748,7 +743,7 @@ fun FertilityHeaderCard(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(12.dp))
-                    .background(RoseTintMedium)
+                    .background(c.roseTintMedium)
                     .padding(horizontal = 14.dp, vertical = 6.dp)
             ) {
                 Text(
@@ -757,7 +752,7 @@ fun FertilityHeaderCard(
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp,
-                    color = Primary
+                    color = c.primary
                 )
             }
             Spacer(modifier = Modifier.height(14.dp))
@@ -766,7 +761,7 @@ fun FertilityHeaderCard(
                 fontFamily = LiterataFontFamily,
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold,
-                color = Primary,
+                color = c.primary,
                 textAlign = TextAlign.Center,
                 lineHeight = 34.sp
             )
@@ -775,7 +770,7 @@ fun FertilityHeaderCard(
                 text = description,
                 fontFamily = ManropeFontFamily,
                 fontSize = 14.sp,
-                color = TextStrong,
+                color = c.textStrong,
                 textAlign = TextAlign.Center,
                 lineHeight = 20.sp
             )
@@ -788,7 +783,7 @@ fun FertilityHeaderCard(
                     .fillMaxWidth()
                     .height(48.dp),
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Primary)
+                colors = ButtonDefaults.buttonColors(containerColor = c.primary)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
@@ -814,8 +809,8 @@ fun FertilityHeaderCard(
                     .fillMaxWidth()
                     .height(48.dp),
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Primary),
-                border = BorderStroke(1.dp, Primary)
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = c.primary),
+                border = BorderStroke(1.dp, c.primary)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
@@ -855,12 +850,13 @@ fun BasalBodyTempChartCard(
     todayTemperature: String? = null,
     onLogBBTClick: () -> Unit = {}
 ) {
+    val c = LumiThemeDefaults.colors
     val textMeasurer = rememberTextMeasurer()
 
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = c.cardSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(
@@ -880,7 +876,7 @@ fun BasalBodyTempChartCard(
                         fontFamily = LiterataFontFamily,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary
+                        color = c.textPrimary
                     )
                     Text(
                         text = if (points.isNotEmpty()) {
@@ -889,14 +885,14 @@ fun BasalBodyTempChartCard(
                         } else "No readings recorded yet",
                         fontFamily = ManropeFontFamily,
                         fontSize = 12.sp,
-                        color = TextSubtle
+                        color = c.textSubtle
                     )
                 }
 
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
-                        .background(RoseTintMedium)
+                        .background(c.roseTintMedium)
                         .padding(horizontal = 10.dp, vertical = 4.dp)
                 ) {
                     Text(
@@ -904,7 +900,7 @@ fun BasalBodyTempChartCard(
                         fontFamily = ManropeFontFamily,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Primary
+                        color = c.primary
                     )
                 }
             }
@@ -930,7 +926,6 @@ fun BasalBodyTempChartCard(
                     val chartH = h - paddingTop - paddingBottom
 
                     if (points.isEmpty()) {
-                        // ── EMPTY STATE CANVAS ────────────────────────────────
                         val yRatios = listOf(0.15f, 0.50f, 0.85f)
                         val dashedEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
                         val gridTemps = listOf("98.4°", "97.8°", "97.2°")
@@ -938,7 +933,7 @@ fun BasalBodyTempChartCard(
                         yRatios.forEachIndexed { i, ratio ->
                             val y = paddingTop + ratio * chartH
                             drawLine(
-                                color = DividerSubtle,
+                                color = c.dividerSubtle,
                                 start = Offset(paddingLeft, y),
                                 end = Offset(w - paddingRight, y),
                                 strokeWidth = 1.dp.toPx(),
@@ -946,7 +941,7 @@ fun BasalBodyTempChartCard(
                             )
                             val textLayout = textMeasurer.measure(
                                 text = gridTemps[i],
-                                style = TextStyle(fontSize = 10.sp, color = TextHint)
+                                style = TextStyle(fontSize = 10.sp, color = c.textMuted)
                             )
                             drawText(
                                 textLayoutResult = textLayout,
@@ -954,7 +949,6 @@ fun BasalBodyTempChartCard(
                             )
                         }
 
-                        // Subtle dashed guide wave illustrating biphasic shift
                         val wavePath = Path().apply {
                             moveTo(paddingLeft, paddingTop + chartH * 0.75f)
                             cubicTo(
@@ -965,7 +959,7 @@ fun BasalBodyTempChartCard(
                         }
                         drawPath(
                             path = wavePath,
-                            color = Primary.copy(alpha = 0.25f),
+                            color = c.primary.copy(alpha = 0.25f),
                             style = Stroke(
                                 width = 2.dp.toPx(),
                                 pathEffect = dashedEffect,
@@ -973,7 +967,6 @@ fun BasalBodyTempChartCard(
                             )
                         )
                     } else {
-                        // ── REAL DATA CANVAS ─────────────────────────────────
                         val minTemp = points.minOf { it.temperature }
                         val maxTemp = points.maxOf { it.temperature }
                         val rawSpan = maxTemp - minTemp
@@ -988,14 +981,13 @@ fun BasalBodyTempChartCard(
                         fun getX(cd: Int): Float = paddingLeft + ((cd - minDay).toFloat() / daySpan.toFloat()) * chartW
                         fun getY(temp: Float): Float = paddingTop + (1f - ((temp - yMin) / (yMax - yMin))) * chartH
 
-                        // Draw 3 horizontal grid lines with actual temperature labels
                         val ySteps = listOf(0.15f, 0.5f, 0.85f)
                         val gridEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f)
                         ySteps.forEach { ratio ->
                             val y = paddingTop + ratio * chartH
                             val tempVal = yMax - ratio * (yMax - yMin)
                             drawLine(
-                                color = DividerSubtle,
+                                color = c.dividerSubtle,
                                 start = Offset(paddingLeft, y),
                                 end = Offset(w - paddingRight, y),
                                 strokeWidth = 1.dp.toPx(),
@@ -1004,7 +996,7 @@ fun BasalBodyTempChartCard(
                             val label = "%.1f°".format(tempVal)
                             val textLayout = textMeasurer.measure(
                                 text = label,
-                                style = TextStyle(fontSize = 10.sp, color = TextHint)
+                                style = TextStyle(fontSize = 10.sp, color = c.textMuted)
                             )
                             drawText(
                                 textLayoutResult = textLayout,
@@ -1015,7 +1007,6 @@ fun BasalBodyTempChartCard(
                         val pointOffsets = points.map { Offset(getX(it.cycleDay), getY(it.temperature)) }
 
                         if (points.size >= 2) {
-                            // Smooth line path
                             val linePath = Path().apply {
                                 moveTo(pointOffsets[0].x, pointOffsets[0].y)
                                 for (i in 0 until pointOffsets.size - 1) {
@@ -1026,7 +1017,6 @@ fun BasalBodyTempChartCard(
                                 }
                             }
 
-                            // Gradient area under curve
                             val fillPath = Path().apply {
                                 addPath(linePath)
                                 lineTo(pointOffsets.last().x, paddingTop + chartH)
@@ -1036,16 +1026,15 @@ fun BasalBodyTempChartCard(
                             drawPath(
                                 path = fillPath,
                                 brush = Brush.verticalGradient(
-                                    colors = listOf(Primary.copy(alpha = 0.20f), Color.Transparent),
+                                    colors = listOf(c.primary.copy(alpha = 0.20f), Color.Transparent),
                                     startY = paddingTop,
                                     endY = paddingTop + chartH
                                 )
                             )
 
-                            // Draw stroke
                             drawPath(
                                 path = linePath,
-                                color = Primary,
+                                color = c.primary,
                                 style = Stroke(
                                     width = 3.dp.toPx(),
                                     cap = StrokeCap.Round,
@@ -1053,10 +1042,9 @@ fun BasalBodyTempChartCard(
                                 )
                             )
                         } else if (points.size == 1) {
-                            // Single reading reference line
                             val p = pointOffsets[0]
                             drawLine(
-                                color = Primary.copy(alpha = 0.35f),
+                                color = c.primary.copy(alpha = 0.35f),
                                 start = Offset(paddingLeft, p.y),
                                 end = Offset(w - paddingRight, p.y),
                                 strokeWidth = 1.5.dp.toPx(),
@@ -1064,35 +1052,32 @@ fun BasalBodyTempChartCard(
                             )
                         }
 
-                        // Draw points
                         pointOffsets.forEachIndexed { idx, pt ->
                             val isHighlight = points[idx].isToday || (todayTemperature == null && idx == points.size - 1)
                             if (isHighlight) {
-                                // Highlighted pulse
                                 drawCircle(
-                                    color = Primary.copy(alpha = 0.20f),
+                                    color = c.primary.copy(alpha = 0.20f),
                                     radius = 11.dp.toPx(),
                                     center = pt
                                 )
                                 drawCircle(
-                                    color = Primary,
+                                    color = c.primary,
                                     radius = 6.dp.toPx(),
                                     center = pt
                                 )
                                 drawCircle(
-                                    color = Color.White,
+                                    color = c.cardSurface,
                                     radius = 2.5.dp.toPx(),
                                     center = pt
                                 )
 
-                                // Callout bubble directly positioned above this point
                                 val badgeText = "${points[idx].temperature}°"
                                 val textLayout = textMeasurer.measure(
                                     text = badgeText,
                                     style = TextStyle(
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = TextPrimary
+                                        color = c.textPrimary
                                     )
                                 )
                                 val bubbleW = textLayout.size.width + 16.dp.toPx()
@@ -1104,13 +1089,13 @@ fun BasalBodyTempChartCard(
                                 val bubbleY = (pt.y - bubbleH - 8.dp.toPx()).coerceAtLeast(2.dp.toPx())
 
                                 drawRoundRect(
-                                    color = Color.White,
+                                    color = c.cardSurface,
                                     topLeft = Offset(bubbleX, bubbleY),
                                     size = Size(bubbleW, bubbleH),
                                     cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx())
                                 )
                                 drawRoundRect(
-                                    color = BorderSoft,
+                                    color = c.borderSoft,
                                     topLeft = Offset(bubbleX, bubbleY),
                                     size = Size(bubbleW, bubbleH),
                                     cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx()),
@@ -1122,12 +1107,12 @@ fun BasalBodyTempChartCard(
                                 )
                             } else {
                                 drawCircle(
-                                    color = Color.White,
+                                    color = c.cardSurface,
                                     radius = 5.dp.toPx(),
                                     center = pt
                                 )
                                 drawCircle(
-                                    color = Primary,
+                                    color = c.primary,
                                     radius = 5.dp.toPx(),
                                     center = pt,
                                     style = Stroke(width = 2.dp.toPx())
@@ -1137,7 +1122,6 @@ fun BasalBodyTempChartCard(
                     }
                 }
 
-                // If empty, show centered informative overlay
                 if (points.isEmpty()) {
                     Column(
                         modifier = Modifier
@@ -1150,21 +1134,20 @@ fun BasalBodyTempChartCard(
                             fontFamily = ManropeFontFamily,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
-                            color = TextStrong
+                            color = c.textStrong
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = stringResource(R.string.no_bbt_readings_desc),
                             fontFamily = ManropeFontFamily,
                             fontSize = 11.sp,
-                            color = TextSubtle,
+                            color = c.textSubtle,
                             textAlign = TextAlign.Center
                         )
                     }
                 }
             }
 
-            // X-Axis labels
             val xLabels = if (points.isEmpty()) {
                 val base = maxOf(1, currentCycleDay - 2)
                 listOf(base, base + 2, base + 4, base + 6, base + 8)
@@ -1188,19 +1171,18 @@ fun BasalBodyTempChartCard(
                         fontFamily = ManropeFontFamily,
                         fontSize = 11.sp,
                         fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-                        color = if (isCurrent) Primary else TextSubtle
+                        color = if (isCurrent) c.primary else c.textSubtle
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Action / Status prompt
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(RoseTintLightest)
+                    .background(c.roseTintLightest)
                     .clickable { onLogBBTClick() }
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1210,7 +1192,7 @@ fun BasalBodyTempChartCard(
                     Icon(
                         imageVector = Icons.Outlined.Thermostat,
                         contentDescription = null,
-                        tint = Primary,
+                        tint = c.primary,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -1219,7 +1201,7 @@ fun BasalBodyTempChartCard(
                         fontFamily = ManropeFontFamily,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
-                        color = TextStrong
+                        color = c.textStrong
                     )
                 }
 
@@ -1228,7 +1210,7 @@ fun BasalBodyTempChartCard(
                     fontFamily = ManropeFontFamily,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Primary
+                    color = c.primary
                 )
             }
         }
@@ -1250,10 +1232,11 @@ fun TodaysLogsCard(
     logs: List<LogEntryItem> = emptyList(),
     onAddMoreLogsClick: () -> Unit = {}
 ) {
+    val c = LumiThemeDefaults.colors
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = c.cardSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(
@@ -1267,7 +1250,7 @@ fun TodaysLogsCard(
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp,
-                color = TextMuted
+                color = c.textMuted
             )
             Spacer(modifier = Modifier.height(14.dp))
 
@@ -1276,7 +1259,7 @@ fun TodaysLogsCard(
                     text = stringResource(R.string.no_logs_today),
                     fontFamily = ManropeFontFamily,
                     fontSize = 14.sp,
-                    color = TextSubtle,
+                    color = c.textSubtle,
                     modifier = Modifier.padding(vertical = 4.dp)
                 )
             } else {
@@ -1288,7 +1271,7 @@ fun TodaysLogsCard(
                         Icon(
                             imageVector = item.icon,
                             contentDescription = item.title,
-                            tint = Primary,
+                            tint = c.primary,
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(14.dp))
@@ -1298,13 +1281,13 @@ fun TodaysLogsCard(
                                 fontFamily = ManropeFontFamily,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = TextPrimary
+                                color = c.textPrimary
                             )
                             Text(
                                 text = item.category,
                                 fontFamily = ManropeFontFamily,
                                 fontSize = 12.sp,
-                                color = TextSubtle
+                                color = c.textSubtle
                             )
                         }
                     }
@@ -1321,7 +1304,7 @@ fun TodaysLogsCard(
                 fontFamily = ManropeFontFamily,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
-                color = Primary,
+                color = c.primary,
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
                     .clickable { onAddMoreLogsClick() }
@@ -1339,10 +1322,11 @@ fun LibraryFeaturedCard(
     title: String = "Understanding LH Surges",
     onReadArticleClick: () -> Unit = {}
 ) {
+    val c = LumiThemeDefaults.colors
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Primary),
+        colors = CardDefaults.cardColors(containerColor = c.primary),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(
@@ -1359,7 +1343,7 @@ fun LibraryFeaturedCard(
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp,
-                    color = BorderSoft
+                    color = Color.White.copy(alpha = 0.78f)
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(

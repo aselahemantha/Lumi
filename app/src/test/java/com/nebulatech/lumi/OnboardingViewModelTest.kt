@@ -173,6 +173,8 @@ class OnboardingViewModelTest {
         }
         override suspend fun updateEmailAndAuth(userId: String, email: String, supabaseUid: String): EmptyResult<DataError.Local> =
             Result.Success(Unit)
+        override suspend fun updateUserName(userId: String, name: String): EmptyResult<DataError.Local> =
+            Result.Success(Unit)
         override suspend fun clearAllData(): EmptyResult<DataError.Local> = Result.Success(Unit)
     }
 
@@ -205,6 +207,7 @@ class OnboardingViewModelTest {
         override suspend fun startNewCycle(userId: String, startDate: LocalDate): Result<Cycle, DataError.Local> =
             Result.Error(DataError.Local.UNKNOWN)
         override suspend fun updateCycle(cycle: Cycle): EmptyResult<DataError.Local> = Result.Success(Unit)
+        override suspend fun deleteCycle(userId: String, cycleId: String): EmptyResult<DataError.Local> = Result.Success(Unit)
         override suspend fun syncBaselineWithProfile(
             userId: String,
             cycleLength: Int,
@@ -225,6 +228,7 @@ class OnboardingViewModelTest {
         override suspend fun deleteNotification(id: String): EmptyResult<DataError.Local> = Result.Success(Unit)
         override fun getSettingsFlow(userId: String): Flow<List<com.nebulatech.lumi.data.local.entity.NotificationSettingEntity>> = flowOf(emptyList())
         override suspend fun updateSetting(userId: String, type: String, isEnabled: Boolean): EmptyResult<DataError.Local> = Result.Success(Unit)
+        override suspend fun updateSettingTime(userId: String, type: String, hour: Int, minute: Int): EmptyResult<DataError.Local> = Result.Success(Unit)
         override suspend fun toggleAllSettings(userId: String, isEnabled: Boolean): EmptyResult<DataError.Local> = Result.Success(Unit)
     }
 }

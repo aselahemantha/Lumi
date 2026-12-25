@@ -34,15 +34,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nebulatech.lumi.R
 import com.nebulatech.lumi.ui.theme.LiterataFontFamily
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 import com.nebulatech.lumi.ui.theme.ManropeFontFamily
 import com.nebulatech.lumi.ui.theme.Primary
 import com.nebulatech.lumi.ui.theme.PrimaryContainer
 import com.nebulatech.lumi.ui.theme.PrimaryDark
-import com.nebulatech.lumi.ui.theme.RoseTintLightest
 import com.nebulatech.lumi.ui.theme.RoseTintMedium
-import com.nebulatech.lumi.ui.theme.SurfaceContainerLow
-import com.nebulatech.lumi.ui.theme.TextMuted
-import com.nebulatech.lumi.ui.theme.TextPrimary
 
 @Composable
 fun InsightsLumiBannerCard(
@@ -104,6 +101,7 @@ fun InsightsLumiBannerCard(
 fun LearnArticlesSection(
     modifier: Modifier = Modifier
 ) {
+    val c = LumiThemeDefaults.colors
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
             text = stringResource(R.string.learn_header),
@@ -111,14 +109,14 @@ fun LearnArticlesSection(
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.sp,
-            color = TextMuted,
+            color = c.textMuted,
             modifier = Modifier.padding(bottom = 12.dp, start = 4.dp)
         )
 
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
+            colors = CardDefaults.cardColors(containerColor = c.cardSurface),
             elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
         ) {
             Column(
@@ -131,13 +129,13 @@ fun LearnArticlesSection(
                     modifier = Modifier
                         .size(54.dp)
                         .clip(CircleShape)
-                        .background(RoseTintLightest),
+                        .background(c.roseTintLightest),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.CloudQueue,
                         contentDescription = null,
-                        tint = Primary,
+                        tint = c.primary,
                         modifier = Modifier.size(28.dp)
                     )
                 }
@@ -149,7 +147,7 @@ fun LearnArticlesSection(
                     fontFamily = LiterataFontFamily,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    color = TextPrimary
+                    color = c.textPrimary
                 )
 
                 Spacer(modifier = Modifier.height(6.dp))
@@ -159,7 +157,7 @@ fun LearnArticlesSection(
                     fontFamily = ManropeFontFamily,
                     fontSize = 13.sp,
                     lineHeight = 20.sp,
-                    color = TextMuted,
+                    color = c.textMuted,
                     textAlign = TextAlign.Center
                 )
 
@@ -168,14 +166,14 @@ fun LearnArticlesSection(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
-                        .background(SurfaceContainerLow)
+                        .background(c.surfaceContainerLow)
                         .padding(horizontal = 14.dp, vertical = 6.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Outlined.MenuBook,
                             contentDescription = null,
-                            tint = Primary,
+                            tint = c.primary,
                             modifier = Modifier.size(14.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -184,7 +182,7 @@ fun LearnArticlesSection(
                             fontFamily = ManropeFontFamily,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = Primary
+                            color = c.primary
                         )
                     }
                 }

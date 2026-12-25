@@ -53,10 +53,8 @@ import com.nebulatech.lumi.logging.LoggingAction
 import com.nebulatech.lumi.logging.LoggingEvent
 import com.nebulatech.lumi.logging.LoggingViewModel
 import com.nebulatech.lumi.ui.theme.LumiTheme
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 import com.nebulatech.lumi.ui.theme.ManropeFontFamily
-import com.nebulatech.lumi.ui.theme.Primary
-import com.nebulatech.lumi.ui.theme.Background
-import com.nebulatech.lumi.ui.theme.OutlineVariant
 import com.nebulatech.lumi.ui.theme.PrimaryPressed
 
 /**
@@ -83,6 +81,7 @@ fun CycleRingHomeScreen(
     onNotificationClick: () -> Unit = {},
     onTabSelected: (HomeTab) -> Unit = {}
 ) {
+    val c = LumiThemeDefaults.colors
     var showLogSheet by remember { mutableStateOf(false) }
     var showMissedConfirmDialog by remember { mutableStateOf(false) }
     val tracker = LocalAnalyticsTracker.current
@@ -122,7 +121,7 @@ fun CycleRingHomeScreen(
                 onTabSelected = onTabSelected
             )
         },
-        containerColor = Background
+        containerColor = c.background
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -167,7 +166,7 @@ fun CycleRingHomeScreen(
                     .height(52.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isPeriodPredicted || isPeriodMissed) PrimaryPressed else Primary
+                    containerColor = if (isPeriodPredicted || isPeriodMissed) PrimaryPressed else c.primary
                 )
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -195,9 +194,9 @@ fun CycleRingHomeScreen(
                         .height(48.dp),
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = PrimaryPressed
+                        contentColor = c.primary
                     ),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, OutlineVariant)
+                    border = androidx.compose.foundation.BorderStroke(1.dp, c.outlineVariant)
                 ) {
                     Text(
                         text = stringResource(R.string.mark_as_missed_period),
@@ -224,14 +223,17 @@ fun CycleRingHomeScreen(
                 customSymptomNames = customSymptomNames,
                 isSaving = loggingState?.isSaving == true,
                 logForDateProvider = loggingViewModel?.let { vm -> vm::observeLogForDate },
+                onAddCustomSymptom = loggingViewModel?.let { vm -> vm::addCustomSymptom },
                 onDismissRequest = { showLogSheet = false },
-                onSaveLog = { date, flow, symptoms, mood ->
+                onSaveLog = { date, flow, symptoms, mood, notes ->
                     loggingViewModel?.onAction(
                         LoggingAction.SaveFlowLog(
                             flow = flow,
                             mood = mood,
                             symptoms = symptoms,
-                            logDate = date
+                            logDate = date,
+                            notes = notes,
+                            updateNotes = true,
                         )
                     ) ?: run { showLogSheet = false }
                 }
@@ -241,19 +243,22 @@ fun CycleRingHomeScreen(
         if (showMissedConfirmDialog) {
             androidx.compose.material3.AlertDialog(
                 onDismissRequest = { showMissedConfirmDialog = false },
+                containerColor = c.cardSurface,
                 title = {
                     Text(
                         text = stringResource(R.string.mark_missed_dialog_title),
                         fontFamily = ManropeFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
+                        fontSize = 18.sp,
+                        color = c.textPrimary,
                     )
                 },
                 text = {
                     Text(
                         text = stringResource(R.string.mark_missed_dialog_body),
                         fontFamily = ManropeFontFamily,
-                        fontSize = 14.sp
+                        fontSize = 14.sp,
+                        color = c.textSecondary,
                     )
                 },
                 confirmButton = {
@@ -267,7 +272,7 @@ fun CycleRingHomeScreen(
                             text = stringResource(R.string.confirm_button),
                             fontFamily = ManropeFontFamily,
                             fontWeight = FontWeight.Bold,
-                            color = PrimaryPressed
+                            color = c.primary
                         )
                     }
                 },

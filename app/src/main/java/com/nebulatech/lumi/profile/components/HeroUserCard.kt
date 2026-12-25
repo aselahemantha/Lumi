@@ -19,10 +19,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nebulatech.lumi.ui.theme.LiterataFontFamily
+import com.nebulatech.lumi.ui.theme.LumiThemeDefaults
 import com.nebulatech.lumi.ui.theme.ManropeFontFamily
-import com.nebulatech.lumi.ui.theme.PrimaryDark
-import com.nebulatech.lumi.ui.theme.PrimaryPressed
-import com.nebulatech.lumi.ui.theme.TextPrimary
 
 @Composable
 fun HeroUserCard(
@@ -30,10 +28,11 @@ fun HeroUserCard(
     trackingDuration: String = "Tracking with Lumi",
     modifier: Modifier = Modifier
 ) {
+    val c = LumiThemeDefaults.colors
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = c.cardSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Box(
@@ -42,9 +41,9 @@ fun HeroUserCard(
                 .background(
                     brush = Brush.verticalGradient(
                         colors = listOf(
-                            PrimaryPressed,
-                            PrimaryDark,
-                            TextPrimary
+                            Color(0xFF832A52),
+                            Color(0xFF5D1D3B),
+                            Color(0xFF3E1328),
                         )
                     )
                 )
