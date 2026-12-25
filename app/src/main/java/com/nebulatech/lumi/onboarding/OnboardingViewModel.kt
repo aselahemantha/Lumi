@@ -157,8 +157,9 @@ class OnboardingViewModel(
     }
 
     private fun persistAndNavigate(goal: OnboardingGoal) {
+        if (_state.value.isSaving) return
+        _state.update { it.copy(isSaving = true) }
         viewModelScope.launch {
-            _state.update { it.copy(isSaving = true) }
             val s = state.value
             val now = Instant.now().toString()
 

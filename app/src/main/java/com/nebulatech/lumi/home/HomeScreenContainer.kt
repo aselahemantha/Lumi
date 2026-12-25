@@ -1,5 +1,6 @@
 package com.nebulatech.lumi.home
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,6 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nebulatech.lumi.analytics.AnalyticsConstants
@@ -36,8 +38,15 @@ fun HomeScreenContainer(modifier: Modifier = Modifier) {
     val tracker = LocalAnalyticsTracker.current
     val state by homeVm.state.collectAsStateWithLifecycle()
 
-    val selectedBottomTab = remember { mutableStateOf(HomeTab.TODAY) }
-    val showNotificationCenter = remember { mutableStateOf(false) }
+    val selectedBottomTab = rememberSaveable { mutableStateOf(HomeTab.TODAY) }
+    val showNotificationCenter = rememberSaveable { mutableStateOf(false) }
+
+    BackHandler(enabled = showNotificationCenter.value) {
+        showNotificationCenter.value = false
+    }
+    BackHandler(enabled = !showNotificationCenter.value && selectedBottomTab.value != HomeTab.TODAY) {
+        selectedBottomTab.value = HomeTab.TODAY
+    }
 
     // Derive active screen name for screen view tracking
     val activeScreenName = remember(selectedBottomTab.value, showNotificationCenter.value) {
@@ -163,6 +172,7 @@ fun HomeScreenContainer(modifier: Modifier = Modifier) {
                                         userName = state.userName,
                                         insightText = state.insightText,
                                         mostFrequentSymptom = state.mostFrequentSymptom,
+                                        todaysSymptomNames = state.todaysSymptomNames,
                                         loggingViewModel = loggingVm,
                                         onNotificationClick = onNotificationClickWithAnalytics,
                                         onTabSelected = onTabSelectedWithAnalytics,

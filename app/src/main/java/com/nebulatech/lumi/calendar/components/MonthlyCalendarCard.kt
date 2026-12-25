@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nebulatech.lumi.ui.theme.ManropeFontFamily
 import com.nebulatech.lumi.ui.theme.Primary
+import java.time.LocalDate
 import java.time.YearMonth
 import com.nebulatech.lumi.ui.theme.BorderSoft
 import com.nebulatech.lumi.ui.theme.OutlineVariant
@@ -54,7 +55,8 @@ data class CalendarGridCell(
     val dayNumber: Int,
     val isCurrentMonth: Boolean = true,
     val type: CalendarDayType = CalendarDayType.NORMAL,
-    val hasDotBelow: Boolean = false
+    val hasDotBelow: Boolean = false,
+    val date: LocalDate? = null,
 )
 
 @Composable

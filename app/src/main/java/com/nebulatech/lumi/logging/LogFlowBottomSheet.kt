@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -46,12 +48,14 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,9 +74,14 @@ import com.nebulatech.lumi.R
 import com.nebulatech.lumi.analytics.AnalyticsConstants
 import com.nebulatech.lumi.analytics.LocalAnalyticsTracker
 import com.nebulatech.lumi.analytics.TrackScreenView
+import com.nebulatech.lumi.data.model.DailyLog
+import com.nebulatech.lumi.data.model.FlowIntensityType
+import com.nebulatech.lumi.data.model.MoodType
 import com.nebulatech.lumi.ui.theme.LiterataFontFamily
 import com.nebulatech.lumi.ui.theme.ManropeFontFamily
 import com.nebulatech.lumi.ui.theme.Primary
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -92,6 +101,7 @@ import com.nebulatech.lumi.ui.theme.TextStrong
 import com.nebulatech.lumi.ui.theme.TextSubtle
 
 enum class FlowIntensity(val label: String) {
+    SPOTTING("Spotting"),
     LIGHT("Light"),
     MEDIUM("Medium"),
     HEAVY("Heavy")
@@ -110,6 +120,10 @@ fun LogFlowBottomSheet(
     onDismissRequest: () -> Unit,
     initialDate: LocalDate = LocalDate.now(),
     initialFlow: FlowIntensity? = FlowIntensity.MEDIUM,
+    initialSymptoms: Set<String> = emptySet(),
+    initialExpandDetails: Boolean = false,
+    isSaving: Boolean = false,
+    logForDateProvider: ((LocalDate) -> Flow<DailyLog?>)? = null,
     onSaveLog: (LocalDate, FlowIntensity?, Set<String>, MoodItem?) -> Unit = { _, _, _, _ -> },
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     modifier: Modifier = Modifier
@@ -120,9 +134,32 @@ fun LogFlowBottomSheet(
     var selectedDate by remember(initialDate) { mutableStateOf(initialDate) }
     val showDatePicker = remember { mutableStateOf(false) }
     var selectedFlow by remember(initialFlow) { mutableStateOf(initialFlow) }
-    var selectedSymptoms by remember { mutableStateOf(emptySet<String>()) }
+    var selectedSymptoms by remember(initialDate, initialSymptoms) { mutableStateOf(initialSymptoms) }
     var selectedMood by remember { mutableStateOf<MoodItem?>(null) }
-    var isMoreDetailsExpanded by remember { mutableStateOf(false) }
+    var isMoreDetailsExpanded by remember(initialExpandDetails) { mutableStateOf(initialExpandDetails) }
+
+    // Pre-populate existing logged data when opening or switching dates so edits don't overwrite prior entries
+    LaunchedEffect(selectedDate, logForDateProvider) {
+        if (logForDateProvider == null) return@LaunchedEffect
+        val existingLog = logForDateProvider(selectedDate).first()
+        if (existingLog != null) {
+            selectedFlow = existingLog.flowIntensity.toUiFlow()
+            selectedMood = existingLog.mood.toUiMood()
+            val savedSymptoms = existingLog.symptoms.map { it.symptomDisplayName }.toSet()
+            selectedSymptoms = if (selectedDate == initialDate && initialSymptoms.isNotEmpty()) {
+                savedSymptoms + initialSymptoms
+            } else {
+                savedSymptoms
+            }
+            if (selectedSymptoms.isNotEmpty() || selectedMood != null) {
+                isMoreDetailsExpanded = true
+            }
+        } else {
+            selectedFlow = if (selectedDate == initialDate) initialFlow else null
+            selectedMood = null
+            selectedSymptoms = if (selectedDate == initialDate) initialSymptoms else emptySet()
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -144,6 +181,7 @@ fun LogFlowBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 8.dp)
         ) {
             // Header Row: Daily Log + Close Button
@@ -259,31 +297,47 @@ fun LogFlowBottomSheet(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 FlowIntensity.entries.forEach { flow ->
                     val isSelected = selectedFlow == flow
                     Card(
                         modifier = Modifier
                             .weight(1f)
-                            .height(100.dp)
+                            .height(94.dp)
                             .clickable { selectedFlow = if (isSelected) null else flow },
                         shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = if (isSelected) RoseTintLightest else SurfaceContainerLow
                         ),
-                        border = if (isSelected) androidx.compose.foundation.BorderStroke(1.5.dp, Primary) else null,
+                        border = if (isSelected) BorderStroke(1.5.dp, Primary) else null,
                         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(12.dp),
+                                .padding(horizontal = 6.dp, vertical = 10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
                             // Dot representation
                             when (flow) {
+                                FlowIntensity.SPOTTING -> {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(24.dp)
+                                            .clip(CircleShape)
+                                            .background(RoseTintMedium.copy(alpha = 0.6f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(5.dp)
+                                                .clip(CircleShape)
+                                                .background(Primary.copy(alpha = 0.75f))
+                                        )
+                                    }
+                                }
                                 FlowIntensity.LIGHT -> {
                                     Box(
                                         modifier = Modifier
@@ -331,7 +385,8 @@ fun LogFlowBottomSheet(
                             Text(
                                 text = flow.label,
                                 fontFamily = ManropeFontFamily,
-                                fontSize = 13.sp,
+                                fontSize = 11.5.sp,
+                                maxLines = 1,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 color = if (isSelected) Primary else TextStrong
                             )
@@ -427,7 +482,8 @@ fun LogFlowBottomSheet(
 
                             Spacer(modifier = Modifier.height(8.dp))
 
-                            val availableSymptoms = listOf("Cramps", "Bloating", "Headache", "Fatigue", "Backache")
+                            val defaultSymptoms = listOf("Cramps", "Bloating", "Headache", "Fatigue", "Backache")
+                            val availableSymptoms = (defaultSymptoms + selectedSymptoms).distinct()
                             FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -542,8 +598,8 @@ fun LogFlowBottomSheet(
                         mapOf("log_type" to "daily_log"),
                     )
                     onSaveLog(selectedDate, selectedFlow, selectedSymptoms, selectedMood)
-                    onDismissRequest()
                 },
+                enabled = !isSaving,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
@@ -567,8 +623,18 @@ fun LogFlowBottomSheet(
         val initialSelectedMillis = remember(selectedDate) {
             selectedDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         }
+        val maxDateMillis = remember {
+            LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        }
         val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = initialSelectedMillis
+            initialSelectedDateMillis = initialSelectedMillis,
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                    utcTimeMillis <= maxDateMillis
+
+                override fun isSelectableYear(year: Int): Boolean =
+                    year <= LocalDate.now().year
+            },
         )
 
         val lumiDatePickerColors = DatePickerDefaults.colors(
@@ -633,4 +699,20 @@ fun LogFlowBottomSheet(
             )
         }
     }
+}
+
+private fun FlowIntensityType?.toUiFlow(): FlowIntensity? = when (this) {
+    FlowIntensityType.SPOTTING -> FlowIntensity.SPOTTING
+    FlowIntensityType.LIGHT -> FlowIntensity.LIGHT
+    FlowIntensityType.MEDIUM -> FlowIntensity.MEDIUM
+    FlowIntensityType.HEAVY -> FlowIntensity.HEAVY
+    FlowIntensityType.NONE, null -> null
+}
+
+private fun MoodType?.toUiMood(): MoodItem? = when (this) {
+    MoodType.CALM -> MoodItem.CALM
+    MoodType.ENERGETIC -> MoodItem.ENERGETIC
+    MoodType.SENSITIVE -> MoodItem.SENSITIVE
+    MoodType.TIRED -> MoodItem.TIRED
+    null -> null
 }

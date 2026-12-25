@@ -107,6 +107,11 @@ class ProfileViewModel(
                         updatedAt = now,
                     )
                     userRepository.saveUserProfile(updated)
+                    cycleRepository.syncBaselineWithProfile(
+                        userId = userId,
+                        cycleLength = action.cycleLength,
+                        periodDuration = action.periodDuration,
+                    )
                 }
             }
 

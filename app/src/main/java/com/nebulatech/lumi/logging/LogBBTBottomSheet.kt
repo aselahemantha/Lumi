@@ -55,6 +55,7 @@ import com.nebulatech.lumi.ui.theme.LiterataFontFamily
 import com.nebulatech.lumi.ui.theme.ManropeFontFamily
 import com.nebulatech.lumi.ui.theme.Primary
 import com.nebulatech.lumi.ui.theme.BorderSoft
+import com.nebulatech.lumi.ui.theme.DestructiveRed
 import com.nebulatech.lumi.ui.theme.DividerSubtle
 import com.nebulatech.lumi.ui.theme.OutlineVariant
 import com.nebulatech.lumi.ui.theme.RoseTintLight
@@ -63,23 +64,36 @@ import com.nebulatech.lumi.ui.theme.RoseTintMedium
 import com.nebulatech.lumi.ui.theme.TextPrimary
 import com.nebulatech.lumi.ui.theme.TextSecondary
 import com.nebulatech.lumi.ui.theme.TextStrong
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LogBBTBottomSheet(
     onDismissRequest: () -> Unit,
-    onSaveReading: (String, String, Boolean, Boolean) -> Unit = { _, _, _, _ -> },
+    onSaveReading: (String, String, Boolean, Boolean, String) -> Unit = { _, _, _, _, _ -> },
     initialUnit: String = "F",
+    isSaving: Boolean = false,
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     modifier: Modifier = Modifier
 ) {
     val tracker = LocalAnalyticsTracker.current
     TrackScreenView("log_bbt_sheet")
 
+    val currentTime = remember { LocalTime.now() }
+    val displayTimeText = remember(currentTime) {
+        "Today, ${currentTime.format(DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault()))}"
+    }
+    val storageTimeText = remember(currentTime) {
+        currentTime.format(DateTimeFormatter.ofPattern("HH:mm", Locale.US))
+    }
+
     var tempUnit by remember(initialUnit) { mutableStateOf(if (initialUnit == "C") "C" else "F") }
     var tempValue by remember(initialUnit) { mutableStateOf(if (initialUnit == "C") "36.6" else "97.8") }
     var disturbedSleep by remember { mutableStateOf(false) }
     var feverIllness by remember { mutableStateOf(false) }
+    var validationError by remember { mutableStateOf<String?>(null) }
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -137,7 +151,7 @@ fun LogBBTBottomSheet(
 
             // Time Sublabel
             Text(
-                text = stringResource(R.string.bbt_time_placeholder),
+                text = displayTimeText,
                 fontFamily = ManropeFontFamily,
                 fontSize = 13.sp,
                 color = TextSecondary
@@ -198,8 +212,20 @@ fun LogBBTBottomSheet(
                     modifier = Modifier
                         .width(140.dp)
                         .height(2.dp)
-                        .background(RoseTintMedium)
+                        .background(if (validationError != null) DestructiveRed else RoseTintMedium)
                 )
+
+                validationError?.let { error ->
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = error,
+                        fontFamily = ManropeFontFamily,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = DestructiveRed,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -299,16 +325,19 @@ fun LogBBTBottomSheet(
                 onNumberClick = { num ->
                     if (tempValue.length < 5) {
                         tempValue += num
+                        validationError = null
                     }
                 },
                 onDotClick = {
                     if (!tempValue.contains(".")) {
                         tempValue += "."
+                        validationError = null
                     }
                 },
                 onBackspaceClick = {
                     if (tempValue.isNotEmpty()) {
                         tempValue = tempValue.dropLast(1)
+                        validationError = null
                     }
                 }
             )
@@ -322,14 +351,25 @@ fun LogBBTBottomSheet(
             // Save Reading Button
             Button(
                 onClick = {
+                    val numeric = tempValue.toDoubleOrNull()
+                    val validRange = if (tempUnit == "C") 35.0..42.0 else 95.0..107.6
+                    if (numeric == null || numeric !in validRange) {
+                        validationError = if (tempUnit == "C") {
+                            "Enter a valid temperature (35.0–42.0°C)"
+                        } else {
+                            "Enter a valid temperature (95.0–107.6°F)"
+                        }
+                        return@Button
+                    }
+                    validationError = null
                     tracker.trackButtonClick(
                         buttonName = "btn_save_bbt_reading",
                         screenName = "log_bbt_sheet",
                     )
                     tracker.trackEvent("bbt_reading_logged")
-                    onSaveReading(tempValue, tempUnit, disturbedSleep, feverIllness)
-                    onDismissRequest()
+                    onSaveReading(tempValue, tempUnit, disturbedSleep, feverIllness, storageTimeText)
                 },
+                enabled = !isSaving,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),

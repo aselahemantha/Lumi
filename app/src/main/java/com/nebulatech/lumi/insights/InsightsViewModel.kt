@@ -2,6 +2,7 @@ package com.nebulatech.lumi.insights
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nebulatech.lumi.core.currentDateFlow
 import com.nebulatech.lumi.data.model.Cycle
 import com.nebulatech.lumi.data.model.CyclePhase
 import com.nebulatech.lumi.data.model.DailyLog
@@ -10,15 +11,18 @@ import com.nebulatech.lumi.data.repository.DailyLogRepository
 import com.nebulatech.lumi.data.repository.RoomUserRepository
 import com.nebulatech.lumi.data.repository.UserRepository
 import com.nebulatech.lumi.insights.components.CycleHistoryItem
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.abs
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class InsightsViewModel(
     userRepository: UserRepository,
     cycleRepository: CycleRepository,
@@ -26,41 +30,46 @@ class InsightsViewModel(
 ) : ViewModel() {
 
     private val userId = RoomUserRepository.DEFAULT_LOCAL_USER_ID
-    private val today = LocalDate.now()
 
-    val state: StateFlow<InsightsState> = combine(
+    val state: StateFlow<InsightsState> = currentDateFlow().flatMapLatest { today ->
         combine(
-            userRepository.getCurrentUser(),
-            cycleRepository.getAllCycles(userId),
-            cycleRepository.getAverageCycleLength(userId)
-        ) { user, cycles, avgCycleLength -> Triple(user, cycles, avgCycleLength) },
-        combine(
-            cycleRepository.getCycleDay(userId, today),
-            cycleRepository.getCurrentPhase(userId, today),
-            dailyLogRepository.getLogsInRange(userId, today.minusDays(60), today)
-        ) { cycleDay, currentPhase, logs -> Triple(cycleDay, currentPhase, logs) }
-    ) { (user, cycles, avgCycleLength), (cycleDay, currentPhase, logs) ->
-        val historyItems = buildCycleHistory(cycles, avgCycleLength)
-        val symptomPoints = buildSymptomPoints(logs, avgCycleLength)
-        val insightText = buildDynamicInsight(currentPhase, cycleDay, avgCycleLength, logs)
+            combine(
+                userRepository.getCurrentUser(),
+                cycleRepository.getAllCycles(userId),
+                cycleRepository.getAverageCycleLength(userId)
+            ) { user, cycles, avgCycleLength -> Triple(user, cycles, avgCycleLength) },
+            combine(
+                cycleRepository.getCycleDay(userId, today),
+                cycleRepository.getCurrentPhase(userId, today),
+                dailyLogRepository.getLogsInRange(userId, today.minusDays(60), today)
+            ) { cycleDay, currentPhase, logs -> Triple(cycleDay, currentPhase, logs) }
+        ) { (user, cycles, avgCycleLength), (cycleDay, currentPhase, logs) ->
+            val historyItems = buildCycleHistory(cycles, avgCycleLength, today)
+            val symptomPoints = buildSymptomPoints(logs, avgCycleLength)
+            val insightText = buildDynamicInsight(currentPhase, cycleDay, avgCycleLength, logs)
 
-        InsightsState(
-            isLoading = false,
-            cycleHistory = historyItems,
-            currentCycleDay = cycleDay,
-            cycleLength = avgCycleLength,
-            currentPhase = currentPhase,
-            loggedSymptomPoints = symptomPoints,
-            dynamicInsightText = insightText,
-            hasCloudSync = user?.email?.isNotBlank() == true
-        )
+            InsightsState(
+                isLoading = false,
+                cycleHistory = historyItems,
+                currentCycleDay = cycleDay,
+                cycleLength = avgCycleLength,
+                currentPhase = currentPhase,
+                loggedSymptomPoints = symptomPoints,
+                dynamicInsightText = insightText,
+                hasCloudSync = user?.email?.isNotBlank() == true
+            )
+        }
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = InsightsState()
     )
 
-    private fun buildCycleHistory(cycles: List<Cycle>, avgCycleLength: Int): List<CycleHistoryItem> {
+    private fun buildCycleHistory(
+        cycles: List<Cycle>,
+        avgCycleLength: Int,
+        today: LocalDate,
+    ): List<CycleHistoryItem> {
         if (cycles.isEmpty()) {
             return listOf(
                 CycleHistoryItem(

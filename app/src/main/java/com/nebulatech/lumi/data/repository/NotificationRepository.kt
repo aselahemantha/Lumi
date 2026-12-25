@@ -145,34 +145,46 @@ class RoomNotificationRepository(
             Result.Error(DataError.Local.UNKNOWN)
         }
 
-    override suspend fun toggleAllSettings(userId: String, isEnabled: Boolean): EmptyResult<DataError.Local> =
-        try {
+    override suspend fun toggleAllSettings(userId: String, isEnabled: Boolean): EmptyResult<DataError.Local> {
+        return try {
+            if (!isEnabled) {
+                // Keep granular reminder choices intact while master notificationsEnabled pauses delivery
+                return Result.Success(Unit)
+            }
             val now = Instant.now().toString()
+            val existingTypes = notificationSettingDao.getAllSettings(userId)
+                .map { it.reminderType }
+                .toSet()
             val defaultSettings = listOf(
                 Triple("DAILY_LOG", false, Pair(20, 30)),
                 Triple("BBT_REMINDER", false, Pair(7, 0)),
-                Triple("PERIOD_START", isEnabled, Pair(7, 0)),
-                Triple("FERTILE_WINDOW", isEnabled, Pair(11, 0)),
+                Triple("PERIOD_START", true, Pair(7, 0)),
+                Triple("FERTILE_WINDOW", true, Pair(11, 0)),
                 Triple("PHASE_INSIGHT", false, Pair(7, 0)),
             )
-            val entities = defaultSettings.map { (type, enabled, time) ->
-                NotificationSettingEntity(
-                    id = UUID.randomUUID().toString(),
-                    userId = userId,
-                    reminderType = type,
-                    isEnabled = enabled,
-                    reminderHour = time.first,
-                    reminderMinute = time.second,
-                    daysBefore = if (type == "PERIOD_START") 2 else null,
-                    updatedAt = now,
-                )
+            val missingEntities = defaultSettings
+                .filterNot { (type, _, _) -> type in existingTypes }
+                .map { (type, enabled, time) ->
+                    NotificationSettingEntity(
+                        id = UUID.randomUUID().toString(),
+                        userId = userId,
+                        reminderType = type,
+                        isEnabled = enabled,
+                        reminderHour = time.first,
+                        reminderMinute = time.second,
+                        daysBefore = if (type == "PERIOD_START") 2 else null,
+                        updatedAt = now,
+                    )
+                }
+            if (missingEntities.isNotEmpty()) {
+                notificationSettingDao.insertAll(missingEntities)
             }
-            notificationSettingDao.insertAll(entities)
             Result.Success(Unit)
         } catch (e: Exception) {
             e.printStackTrace()
             Result.Error(DataError.Local.UNKNOWN)
         }
+    }
 
     companion object {
         internal fun formatRelativeTime(

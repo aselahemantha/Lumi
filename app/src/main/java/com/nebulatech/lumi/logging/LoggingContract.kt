@@ -24,13 +24,15 @@ sealed interface LoggingAction {
         val temperatureStr: String,
         val temperatureUnit: String = "F",
         val disturbedSleep: Boolean,
-        val feverIllness: Boolean
+        val feverIllness: Boolean,
+        val readingTime: String? = null,
     ) : LoggingAction
 
     /** Triggered by LogLHTestBottomSheet.onSaveResult */
     data class SaveLhTest(
         val intensity: LHIntensity,
-        val brand: String?
+        val brand: String?,
+        val photoLocalPath: String? = null,
     ) : LoggingAction
 }
 

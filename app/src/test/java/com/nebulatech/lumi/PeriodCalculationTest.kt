@@ -326,6 +326,53 @@ class PeriodCalculationTest {
             assertEquals(28, avgCycleLength)
         }
 
+    @Test
+    fun `ovulation date uses cycle day minus one and averages round properly`() = runBlocking {
+        val currentStart = LocalDate.of(2026, 8, 29)
+        val pastCycles = listOf(
+            PastCycleInput(startDate = LocalDate.of(2026, 8, 1), cycleLength = 28, periodDuration = 5),
+            PastCycleInput(startDate = LocalDate.of(2026, 7, 3), cycleLength = 29, periodDuration = 5),
+            PastCycleInput(startDate = LocalDate.of(2026, 6, 4), cycleLength = 29, periodDuration = 4),
+        )
+        cycleRepository.seedManualHistoricalCycles(
+            userId = testUserId,
+            currentCycleStartDate = currentStart,
+            pastCycles = pastCycles,
+            currentPeriodDuration = 5,
+        )
+
+        val allCycles = cycleRepository.getAllCycles(testUserId).first()
+        val augCycle = allCycles.first { it.startDate == "2026-08-01" }
+        // 28-day cycle: ovulation day 14 = Aug 1 + 13 days = Aug 14
+        assertEquals("2026-08-14", augCycle.ovulationDate)
+
+        // (28 + 29 + 29) / 3 = 28.67 -> rounds to 29 (not truncated to 28)
+        assertEquals(29, cycleRepository.getAverageCycleLength(testUserId).first())
+        // (5 + 5 + 4) / 3 = 4.67 -> rounds to 5
+        assertEquals(5, cycleRepository.getAveragePeriodLength(testUserId).first())
+    }
+
+    @Test
+    fun `syncBaselineWithProfile updates seeded baseline cycles and startNewCycle rejects earlier date`() = runBlocking {
+        val currentStart = LocalDate.of(2026, 8, 10)
+        cycleRepository.seedHistoricalCycles(
+            userId = testUserId,
+            currentCycleStartDate = currentStart,
+            cycleLength = 28,
+            periodDuration = 5,
+            numberOfPastCycles = 3,
+        )
+
+        // Syncing with edited profile immediately changes rolling averages
+        cycleRepository.syncBaselineWithProfile(testUserId, cycleLength = 32, periodDuration = 6)
+        assertEquals(32, cycleRepository.getAverageCycleLength(testUserId).first())
+        assertEquals(6, cycleRepository.getAveragePeriodLength(testUserId).first())
+
+        // Reject starting a cycle earlier than the active cycle's start date
+        val invalidResult = cycleRepository.startNewCycle(testUserId, currentStart.minusDays(2))
+        assertTrue(invalidResult is com.nebulatech.lumi.core.domain.Result.Error)
+    }
+
     // ── Fakes ─────────────────────────────────────────────────────────────────
 
     private class FakeCycleDao : CycleDao {

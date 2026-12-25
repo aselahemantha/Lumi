@@ -1,5 +1,6 @@
 package com.nebulatech.lumi.onboarding
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -57,6 +58,10 @@ fun OnboardingScreen(state: OnboardingState, onAction: (OnboardingAction) -> Uni
     val stepScreenName = "onboarding_${state.currentStep.name.lowercase()}"
     TrackScreenView(stepScreenName)
 
+    BackHandler(enabled = state.currentStep != OnboardingStep.WELCOME) {
+        onAction(OnboardingAction.ClickBack)
+    }
+
     Scaffold(
         topBar = {
             OnboardingTopBar(
@@ -89,7 +94,7 @@ fun OnboardingScreen(state: OnboardingState, onAction: (OnboardingAction) -> Uni
                     )
                     onAction(OnboardingAction.ClickContinue)
                 },
-                isContinueEnabled = when (state.currentStep) {
+                isContinueEnabled = !state.isSaving && when (state.currentStep) {
                     OnboardingStep.WELCOME -> state.name.isNotBlank()
                     OnboardingStep.SELECT_GOAL -> state.selectedGoal != null
                     OnboardingStep.CORE_DATA -> true

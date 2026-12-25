@@ -33,6 +33,7 @@ data class HomeState(
     val todayBbtTemperature: String? = null,
     val bbtChartPoints: List<BbtChartPoint> = emptyList(),
     val mostFrequentSymptom: String? = null,
+    val todaysSymptomNames: Set<String> = emptySet(),
     val fertilityDescription: String = ""
 )
 

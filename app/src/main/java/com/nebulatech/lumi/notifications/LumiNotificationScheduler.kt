@@ -161,6 +161,28 @@ object LumiNotificationScheduler {
         }
     }
 
+    fun cancelAllReminders(context: Context) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        val targets = listOf(
+            ID_MORNING_CHECK to LumiNotificationReceiver.ACTION_MORNING_CHECK,
+            ID_FERTILITY_ALERT to LumiNotificationReceiver.ACTION_FERTILITY_ALERT,
+            ID_DAILY_REFLECTION to LumiNotificationReceiver.ACTION_DAILY_REFLECTION,
+        )
+        targets.forEach { (requestCode, action) ->
+            val intent = Intent(context, LumiNotificationReceiver::class.java).apply {
+                this.action = action
+            }
+            val pendingIntent = PendingIntent.getBroadcast(
+                context,
+                requestCode,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            alarmManager.cancel(pendingIntent)
+            pendingIntent.cancel()
+        }
+    }
+
     /**
      * Instantly fires a notification into the status bar and in-app Notification Center.
      * Useful for immediate testing and event-driven cycle milestones.

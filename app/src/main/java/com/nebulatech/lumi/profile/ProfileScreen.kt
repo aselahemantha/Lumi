@@ -58,6 +58,7 @@ import com.nebulatech.lumi.core.ObserveAsEvents
 import com.nebulatech.lumi.data.model.PrimaryGoal
 import com.nebulatech.lumi.home.components.HomeTab
 import com.nebulatech.lumi.home.components.LumiBottomNavigationBar
+import com.nebulatech.lumi.notifications.LumiNotificationScheduler
 import com.nebulatech.lumi.profile.components.AppSettingsCard
 import com.nebulatech.lumi.profile.components.DataPrivacyBottomSheet
 import com.nebulatech.lumi.profile.components.EditHealthProfileBottomSheet
@@ -142,6 +143,7 @@ fun ProfileScreen(
             }
 
             ProfileEvent.LoggedOutAndAppClosed -> {
+                LumiNotificationScheduler.cancelAllReminders(context)
                 (context as? Activity)?.finishAffinity()
             }
         }
@@ -202,6 +204,11 @@ fun ProfileScreen(
                             screenName = AnalyticsConstants.Screens.PROFILE,
                             extraParams = mapOf("enabled" to enabled),
                         )
+                        if (enabled) {
+                            LumiNotificationScheduler.scheduleAllReminders(context)
+                        } else {
+                            LumiNotificationScheduler.cancelAllReminders(context)
+                        }
                         profileVm.onAction(ProfileAction.UpdateNotifications(enabled))
                     },
                     onGranularToggle = { type, enabled ->
@@ -273,6 +280,7 @@ fun ProfileScreen(
                     profileVm.onAction(ProfileAction.ExportHealthSummaryCsv)
                 },
                 onDeleteAllData = {
+                    LumiNotificationScheduler.cancelAllReminders(context)
                     BiometricAuthManager.setBiometricEnabled(context, false)
                     profileVm.onAction(ProfileAction.LogoutAndClearData)
                 },
@@ -385,6 +393,7 @@ fun ProfileScreen(
                             Button(
                                 onClick = {
                                     showLogoutDialog = false
+                                    LumiNotificationScheduler.cancelAllReminders(context)
                                     BiometricAuthManager.setBiometricEnabled(context, false)
                                     profileVm.onAction(ProfileAction.LogoutAndClearData)
                                 },

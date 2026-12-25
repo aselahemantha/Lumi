@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nebulatech.lumi.R
 import com.nebulatech.lumi.analytics.AnalyticsConstants
 import com.nebulatech.lumi.analytics.LocalAnalyticsTracker
@@ -46,6 +47,7 @@ import com.nebulatech.lumi.home.components.HomeTopBar
 import com.nebulatech.lumi.home.components.LumiBottomNavigationBar
 import com.nebulatech.lumi.home.components.LumiInsightCard
 import com.nebulatech.lumi.home.components.Next7DaysCalendarStrip
+import com.nebulatech.lumi.logging.FlowIntensity
 import com.nebulatech.lumi.logging.LogFlowBottomSheet
 import com.nebulatech.lumi.logging.LoggingAction
 import com.nebulatech.lumi.logging.LoggingEvent
@@ -85,6 +87,7 @@ fun CycleRingHomeScreen(
     var showMissedConfirmDialog by remember { mutableStateOf(false) }
     val tracker = LocalAnalyticsTracker.current
     val context = LocalContext.current
+    val loggingState = loggingViewModel?.state?.collectAsStateWithLifecycle()?.value
 
     // Dismiss sheet and notify user when save succeeds or fails
     LaunchedEffect(loggingViewModel) {
@@ -216,6 +219,9 @@ fun CycleRingHomeScreen(
 
         if (showLogSheet) {
             LogFlowBottomSheet(
+                initialFlow = if (isPeriodPredicted || isPeriodMissed) FlowIntensity.MEDIUM else null,
+                isSaving = loggingState?.isSaving == true,
+                logForDateProvider = loggingViewModel?.let { vm -> vm::observeLogForDate },
                 onDismissRequest = { showLogSheet = false },
                 onSaveLog = { date, flow, symptoms, mood ->
                     loggingViewModel?.onAction(

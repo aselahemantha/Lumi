@@ -1,5 +1,6 @@
 package com.nebulatech.lumi.calendar
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,16 +17,19 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -43,22 +47,46 @@ import com.nebulatech.lumi.calendar.components.PhaseDetailCard
 import com.nebulatech.lumi.data.model.CyclePhase
 import com.nebulatech.lumi.home.components.HomeTab
 import com.nebulatech.lumi.home.components.LumiBottomNavigationBar
+import com.nebulatech.lumi.logging.LogFlowBottomSheet
+import com.nebulatech.lumi.logging.LoggingAction
+import com.nebulatech.lumi.logging.LoggingEvent
+import com.nebulatech.lumi.logging.LoggingViewModel
 import com.nebulatech.lumi.ui.theme.LiterataFontFamily
 import com.nebulatech.lumi.ui.theme.LumiTheme
 import org.koin.androidx.compose.koinViewModel
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import com.nebulatech.lumi.ui.theme.Background
 import com.nebulatech.lumi.ui.theme.TextPrimary
 import com.nebulatech.lumi.ui.theme.TextStrong
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarScreen(modifier: Modifier = Modifier, onTabSelected: (HomeTab) -> Unit = {}) {
     val calendarVm: CalendarViewModel = koinViewModel()
+    val loggingVm: LoggingViewModel = koinViewModel()
     val state by calendarVm.state.collectAsStateWithLifecycle()
+    val loggingState by loggingVm.state.collectAsStateWithLifecycle()
     val tracker = LocalAnalyticsTracker.current
+    val context = LocalContext.current
 
     TrackScreenView(AnalyticsConstants.Screens.CALENDAR)
+
+    LaunchedEffect(loggingVm) {
+        loggingVm.events.collect { event ->
+            when (event) {
+                LoggingEvent.FlowSaved -> {
+                    calendarVm.onAction(CalendarAction.DismissSelectedDay)
+                    Toast.makeText(context, "Daily log saved", Toast.LENGTH_SHORT).show()
+                }
+                is LoggingEvent.SaveError -> {
+                    Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                }
+                else -> Unit
+            }
+        }
+    }
 
     val formattedMonthYear = remember(state.selectedYearMonth) {
         state.selectedYearMonth.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH))
@@ -145,11 +173,23 @@ fun CalendarScreen(modifier: Modifier = Modifier, onTabSelected: (HomeTab) -> Un
                 MonthlyCalendarCard(
                     yearMonth = state.selectedYearMonth,
                     cells = state.gridCells,
-                    onDayClick = { _ ->
+                    onDayClick = { cell ->
                         tracker.trackButtonClick(
                             buttonName = AnalyticsConstants.Buttons.CALENDAR_DAY_CLICK,
                             screenName = AnalyticsConstants.Screens.CALENDAR,
                         )
+                        val clickedDate = cell.date ?: state.selectedYearMonth.atDay(cell.dayNumber)
+                        if (cell.isCurrentMonth) {
+                            if (clickedDate.isAfter(LocalDate.now())) {
+                                Toast.makeText(
+                                    context,
+                                    "You can only log entries for today or past dates",
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            } else {
+                                calendarVm.onAction(CalendarAction.SelectDay(cell))
+                            }
+                        }
                     },
                 )
 
@@ -170,7 +210,9 @@ fun CalendarScreen(modifier: Modifier = Modifier, onTabSelected: (HomeTab) -> Un
 
                 // 4. Cycle Status Banner Card (View All navigates to Insights)
                 CycleStatusBannerCard(
-                    text = stringResource(R.string.calendar_cycle_steady, state.cycleLength),
+                    text = state.cycleStatusBannerText.ifBlank {
+                        stringResource(R.string.calendar_cycle_steady, state.cycleLength)
+                    },
                     onViewAllClick = {
                         tracker.trackButtonClick(
                             buttonName = "btn_calendar_view_insights",
@@ -182,6 +224,26 @@ fun CalendarScreen(modifier: Modifier = Modifier, onTabSelected: (HomeTab) -> Un
 
                 Spacer(modifier = Modifier.height(16.dp))
             }
+        }
+
+        state.selectedDate?.let { selectedDate ->
+            LogFlowBottomSheet(
+                initialDate = selectedDate,
+                initialFlow = null,
+                logForDateProvider = loggingVm::observeLogForDate,
+                isSaving = loggingState.isSaving,
+                onDismissRequest = { calendarVm.onAction(CalendarAction.DismissSelectedDay) },
+                onSaveLog = { date, flow, symptoms, mood ->
+                    loggingVm.onAction(
+                        LoggingAction.SaveFlowLog(
+                            flow = flow,
+                            mood = mood,
+                            symptoms = symptoms,
+                            logDate = date,
+                        ),
+                    )
+                },
+            )
         }
     }
 }

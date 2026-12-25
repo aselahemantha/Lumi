@@ -1,5 +1,6 @@
 package com.nebulatech.lumi.home.layouts
 
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,13 +16,22 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Face
+import androidx.compose.material.icons.outlined.Healing
+import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material.icons.outlined.SentimentDissatisfied
+import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,11 +41,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nebulatech.lumi.R
 import com.nebulatech.lumi.analytics.AnalyticsConstants
 import com.nebulatech.lumi.analytics.LocalAnalyticsTracker
@@ -45,6 +57,7 @@ import com.nebulatech.lumi.home.components.LateLutealHeaderCard
 import com.nebulatech.lumi.home.components.LogSymptomsSection
 import com.nebulatech.lumi.home.components.LumiBottomNavigationBar
 import com.nebulatech.lumi.home.components.LumiInsightPinkCard
+import com.nebulatech.lumi.home.components.SymptomCategory
 import com.nebulatech.lumi.home.components.ThirtyDayTrendsCard
 import com.nebulatech.lumi.logging.LogFlowBottomSheet
 import com.nebulatech.lumi.logging.LoggingAction
@@ -68,22 +81,57 @@ fun LateLutealHomeScreen(
     userName: String = "",
     insightText: String = "",
     mostFrequentSymptom: String? = null,
+    todaysSymptomNames: Set<String> = emptySet(),
     loggingViewModel: LoggingViewModel? = null,
     onViewAllSymptoms: () -> Unit = {},
     onNotificationClick: () -> Unit = {},
     onTabSelected: (HomeTab) -> Unit = {}
 ) {
     var showLogSheet by remember { mutableStateOf(false) }
+    var expandSheetDetails by remember { mutableStateOf(false) }
+    var showAddCustomDialog by remember { mutableStateOf(false) }
+    var customSymptomInput by remember { mutableStateOf("") }
+    var customSymptoms by remember { mutableStateOf(listOf<String>()) }
+    var selectedSymptoms by remember(todaysSymptomNames) { mutableStateOf(todaysSymptomNames) }
     val tracker = LocalAnalyticsTracker.current
+    val context = LocalContext.current
+    val loggingState = loggingViewModel?.state?.collectAsStateWithLifecycle()?.value
 
     LaunchedEffect(loggingViewModel) {
         loggingViewModel?.events?.collect { event ->
             when (event) {
-                is LoggingEvent.FlowSaved -> showLogSheet = false
+                is LoggingEvent.FlowSaved -> {
+                    showLogSheet = false
+                    Toast.makeText(context, "Daily log saved", Toast.LENGTH_SHORT).show()
+                }
+                is LoggingEvent.SaveError -> {
+                    Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                }
                 else -> Unit
             }
         }
     }
+
+    val defaultSymptomCategories = listOf(
+        SymptomCategory("energy", "Energy", Icons.Outlined.Spa),
+        SymptomCategory("mood", "Mood", Icons.Outlined.SentimentDissatisfied),
+        SymptomCategory("skin", "Skin", Icons.Outlined.Face),
+        SymptomCategory("digestion", "Digestion", Icons.Outlined.Restaurant),
+        SymptomCategory("pain", "Pain", Icons.Outlined.Healing),
+    )
+    val allExtraSymptoms = (customSymptoms + todaysSymptomNames)
+        .filter { name -> defaultSymptomCategories.none { it.name.equals(name, ignoreCase = true) } }
+        .distinct()
+    val symptomCards = defaultSymptomCategories.map {
+        it.copy(isSelected = selectedSymptoms.contains(it.name))
+    } + allExtraSymptoms.map { name ->
+        SymptomCategory(
+            id = "custom_${name.lowercase()}",
+            name = name,
+            icon = Icons.Outlined.Healing,
+            isSelected = selectedSymptoms.contains(name),
+        )
+    } + SymptomCategory("add", "Add Custom", Icons.Outlined.Add, isCustom = true)
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -152,12 +200,31 @@ fun LateLutealHomeScreen(
             }
 
             LogSymptomsSection(
+                symptoms = symptomCards,
+                onSymptomToggle = { symptom ->
+                    if (symptom.isCustom) {
+                        showAddCustomDialog = true
+                    } else {
+                        selectedSymptoms = if (selectedSymptoms.contains(symptom.name)) {
+                            selectedSymptoms - symptom.name
+                        } else {
+                            selectedSymptoms + symptom.name
+                        }
+                    }
+                },
                 onSaveClick = {
                     tracker.trackButtonClick(AnalyticsConstants.Buttons.QUICK_LOG_TODAY, AnalyticsConstants.Screens.HOME)
-                    showLogSheet = true
+                    if (loggingViewModel != null && selectedSymptoms.isNotEmpty()) {
+                        loggingViewModel.saveQuickSymptoms(selectedSymptoms)
+                    } else {
+                        expandSheetDetails = true
+                        showLogSheet = true
+                    }
                 },
                 onViewAllClick = {
                     tracker.trackButtonClick("btn_view_all_symptoms", AnalyticsConstants.Screens.HOME)
+                    expandSheetDetails = true
+                    showLogSheet = true
                     onViewAllSymptoms()
                 }
             )
@@ -178,7 +245,15 @@ fun LateLutealHomeScreen(
 
         if (showLogSheet) {
             LogFlowBottomSheet(
-                onDismissRequest = { showLogSheet = false },
+                initialFlow = null,
+                initialSymptoms = selectedSymptoms,
+                initialExpandDetails = expandSheetDetails,
+                isSaving = loggingState?.isSaving == true,
+                logForDateProvider = loggingViewModel?.let { vm -> vm::observeLogForDate },
+                onDismissRequest = {
+                    showLogSheet = false
+                    expandSheetDetails = false
+                },
                 onSaveLog = { date, flow, symptoms, mood ->
                     loggingViewModel?.onAction(
                         LoggingAction.SaveFlowLog(
@@ -189,6 +264,58 @@ fun LateLutealHomeScreen(
                         )
                     ) ?: run { showLogSheet = false }
                 }
+            )
+        }
+
+        if (showAddCustomDialog) {
+            AlertDialog(
+                onDismissRequest = {
+                    showAddCustomDialog = false
+                    customSymptomInput = ""
+                },
+                title = {
+                    Text(
+                        text = "Add Custom Symptom",
+                        fontFamily = ManropeFontFamily,
+                        fontWeight = FontWeight.Bold,
+                    )
+                },
+                text = {
+                    OutlinedTextField(
+                        value = customSymptomInput,
+                        onValueChange = { customSymptomInput = it },
+                        singleLine = true,
+                        placeholder = { Text("e.g., Cravings, Brain fog") },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            val trimmed = customSymptomInput.trim()
+                            if (trimmed.isNotEmpty()) {
+                                if (customSymptoms.none { it.equals(trimmed, ignoreCase = true) }) {
+                                    customSymptoms = customSymptoms + trimmed
+                                }
+                                selectedSymptoms = selectedSymptoms + trimmed
+                            }
+                            customSymptomInput = ""
+                            showAddCustomDialog = false
+                        },
+                    ) {
+                        Text("Add", fontFamily = ManropeFontFamily, fontWeight = FontWeight.Bold, color = Primary)
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = {
+                            customSymptomInput = ""
+                            showAddCustomDialog = false
+                        },
+                    ) {
+                        Text(stringResource(R.string.cancel_button), fontFamily = ManropeFontFamily)
+                    }
+                },
             )
         }
     }

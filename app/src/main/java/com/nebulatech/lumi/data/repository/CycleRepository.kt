@@ -20,6 +20,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.util.UUID
+import kotlin.math.roundToInt
 
 interface CycleRepository {
     fun getCurrentCycle(userId: String): Flow<Cycle?>
@@ -40,6 +41,11 @@ interface CycleRepository {
         currentPeriodDuration: Int
     ): EmptyResult<DataError.Local>
     suspend fun updateCycle(cycle: Cycle): EmptyResult<DataError.Local>
+    suspend fun syncBaselineWithProfile(
+        userId: String,
+        cycleLength: Int,
+        periodDuration: Int,
+    ): EmptyResult<DataError.Local>
     suspend fun markCurrentCycleAsMissed(userId: String): EmptyResult<DataError.Local>
     fun getCycleDay(userId: String, targetDate: LocalDate = LocalDate.now()): Flow<Int>
     fun getAverageCycleLength(userId: String): Flow<Int>
@@ -72,6 +78,12 @@ class RoomCycleRepository(
             
             if (currentCycle != null) {
                 val cycleStartDate = LocalDate.parse(currentCycle.startDate)
+                if (startDate.isEqual(cycleStartDate)) {
+                    return Result.Success(currentCycle.toCycle())
+                }
+                if (startDate.isBefore(cycleStartDate)) {
+                    return Result.Error(DataError.Local.UNKNOWN)
+                }
                 val cycleLength = ChronoUnit.DAYS.between(cycleStartDate, startDate).toInt()
                 val prevEndDate = startDate.minusDays(1).toString()
 
@@ -147,7 +159,7 @@ class RoomCycleRepository(
                 val cycleStart = currentCycleStartDate.minusDays((safeCycleLength * i).toLong())
                 val cycleEnd = currentCycleStartDate.minusDays((safeCycleLength * (i - 1) + 1).toLong())
                 val ovulationDay = maxOf(safeCycleLength - CycleDefaults.DEFAULT_LUTEAL_PHASE_DAYS, safePeriodLength + 1)
-                val ovulationDate = cycleStart.plusDays(ovulationDay.toLong()).toString()
+                val ovulationDate = cycleStart.plusDays((ovulationDay - 1).toLong()).toString()
 
                 val historicalCycle = Cycle(
                     id = UUID.randomUUID().toString(),
@@ -160,7 +172,7 @@ class RoomCycleRepository(
                     ovulationDate = ovulationDate,
                     isCurrent = false,
                     isRegular = true,
-                    notes = "Historical baseline cycle",
+                    notes = HISTORICAL_BASELINE_NOTE,
                     createdAt = now,
                     updatedAt = now
                 )
@@ -210,7 +222,7 @@ class RoomCycleRepository(
                 val cycleStart = c.startDate
                 val cycleEnd = cycleStart.plusDays((c.cycleLength - 1).toLong())
                 val ovulationDay = maxOf(c.cycleLength - CycleDefaults.DEFAULT_LUTEAL_PHASE_DAYS, c.periodDuration + 1)
-                val ovulationDate = cycleStart.plusDays(ovulationDay.toLong()).toString()
+                val ovulationDate = cycleStart.plusDays((ovulationDay - 1).toLong()).toString()
 
                 val historicalCycle = Cycle(
                     id = UUID.randomUUID().toString(),
@@ -264,6 +276,51 @@ class RoomCycleRepository(
         }
     }
 
+    override suspend fun syncBaselineWithProfile(
+        userId: String,
+        cycleLength: Int,
+        periodDuration: Int,
+    ): EmptyResult<DataError.Local> {
+        return try {
+            val now = Instant.now().toString()
+            val safeCycle = cycleLength.coerceIn(CycleDefaults.MIN_CYCLE_LENGTH, CycleDefaults.MAX_CYCLE_LENGTH)
+            val safePeriod = periodDuration.coerceIn(CycleDefaults.MIN_PERIOD_DURATION, CycleDefaults.MAX_PERIOD_DURATION)
+            val allCycles = cycleDao.getAllCycles(userId)
+
+            allCycles.forEach { cycle ->
+                when {
+                    !cycle.isCurrent && cycle.notes == HISTORICAL_BASELINE_NOTE -> {
+                        val start = runCatching { LocalDate.parse(cycle.startDate) }.getOrNull()
+                        val ovulationDay = maxOf(safeCycle - CycleDefaults.DEFAULT_LUTEAL_PHASE_DAYS, safePeriod + 1)
+                        val newOvulationDate = start?.plusDays((ovulationDay - 1).toLong())?.toString()
+                            ?: cycle.ovulationDate
+                        cycleDao.insertOrUpdate(
+                            cycle.copy(
+                                cycleLength = safeCycle,
+                                periodLength = safePeriod,
+                                ovulationDate = newOvulationDate,
+                                updatedAt = now,
+                            ),
+                        )
+                    }
+
+                    cycle.isCurrent -> {
+                        cycleDao.insertOrUpdate(
+                            cycle.copy(
+                                periodLength = safePeriod,
+                                updatedAt = now,
+                            ),
+                        )
+                    }
+                }
+            }
+            Result.Success(Unit)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            Result.Error(DataError.Local.UNKNOWN)
+        }
+    }
+
     override suspend fun markCurrentCycleAsMissed(userId: String): EmptyResult<DataError.Local> {
         return try {
             val currentCycle = cycleDao.getCurrentCycle(userId)
@@ -302,7 +359,7 @@ class RoomCycleRepository(
                     it.cycleLength in CycleDefaults.MIN_CYCLE_LENGTH..CycleDefaults.MAX_CYCLE_LENGTH
             }
             if (completedCycles.isNotEmpty()) {
-                completedCycles.mapNotNull { it.cycleLength }.average().toInt()
+                completedCycles.mapNotNull { it.cycleLength }.average().roundToInt()
             } else {
                 profile?.cycleLength ?: CycleDefaults.DEFAULT_CYCLE_LENGTH
             }
@@ -316,7 +373,7 @@ class RoomCycleRepository(
         ) { recentCycles, profile ->
             val completedPeriods = recentCycles.filter { !it.isCurrent && !it.isMissed && it.periodLength != null && it.periodLength > 0 }
             if (completedPeriods.isNotEmpty()) {
-                completedPeriods.mapNotNull { it.periodLength }.average().toInt()
+                completedPeriods.mapNotNull { it.periodLength }.average().roundToInt()
             } else {
                 profile?.periodDuration ?: CycleDefaults.DEFAULT_PERIOD_DURATION
             }
@@ -334,6 +391,8 @@ class RoomCycleRepository(
     }
 
     companion object {
+        const val HISTORICAL_BASELINE_NOTE = "Historical baseline cycle"
+
         fun calculatePhase(
             cycleDay: Int,
             cycleLength: Int,

@@ -46,8 +46,9 @@ fun StandardLumiTopBar(
     onNotificationClick: () -> Unit = {},
     onProfileClick: () -> Unit = {},
 ) {
-    val formattedDate = remember {
-        LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.getDefault()))
+    val today = LocalDate.now()
+    val formattedDate = remember(today) {
+        today.format(DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.getDefault()))
     }
 
     val formattedName = remember(userName) {

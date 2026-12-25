@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nebulatech.lumi.calendar.components.CalendarDayType
 import com.nebulatech.lumi.calendar.components.CalendarGridCell
+import com.nebulatech.lumi.core.currentDateFlow
 import com.nebulatech.lumi.data.model.Cycle
+import com.nebulatech.lumi.data.model.CycleDefaults
 import com.nebulatech.lumi.data.model.CyclePhase
 import com.nebulatech.lumi.data.model.DailyLog
 import com.nebulatech.lumi.data.model.FlowIntensityType
@@ -13,6 +15,7 @@ import com.nebulatech.lumi.data.repository.DailyLogRepository
 import com.nebulatech.lumi.data.repository.RoomUserRepository
 import com.nebulatech.lumi.data.repository.UserRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -27,27 +30,39 @@ import java.time.temporal.ChronoUnit
 class CalendarViewModel(
     private val userRepository: UserRepository,
     private val cycleRepository: CycleRepository,
-    private val dailyLogRepository: DailyLogRepository
+    private val dailyLogRepository: DailyLogRepository,
+    dateFlow: Flow<LocalDate> = currentDateFlow(),
 ) : ViewModel() {
 
     private val userId = RoomUserRepository.DEFAULT_LOCAL_USER_ID
     private val selectedYearMonth = MutableStateFlow(YearMonth.now())
-    private val today = LocalDate.now()
+    private val selectedDateFlow = MutableStateFlow<LocalDate?>(null)
 
-    val state: StateFlow<CalendarState> = selectedYearMonth.flatMapLatest { ym ->
+    val state: StateFlow<CalendarState> = combine(
+        selectedYearMonth,
+        dateFlow,
+        selectedDateFlow,
+    ) { ym, today, selectedDate -> Triple(ym, today, selectedDate) }.flatMapLatest { (ym, today, selectedDate) ->
         val startOfMonth = ym.atDay(1).minusDays(7)
         val endOfMonth = ym.atEndOfMonth().plusDays(7)
 
         combine(
-            userRepository.getCurrentUser(),
-            cycleRepository.getAllCycles(userId),
-            dailyLogRepository.getLogsInRange(userId, startOfMonth, endOfMonth),
-            cycleRepository.getAverageCycleLength(userId),
-            cycleRepository.getCurrentPhase(userId, today)
-        ) { user, cycles, logs, avgCycleLength, currentPhase ->
+            combine(
+                userRepository.getCurrentUser(),
+                cycleRepository.getAllCycles(userId),
+                dailyLogRepository.getLogsInRange(userId, startOfMonth, endOfMonth),
+            ) { user, cycles, logs -> Triple(user, cycles, logs) },
+            combine(
+                cycleRepository.getAverageCycleLength(userId),
+                cycleRepository.getAveragePeriodLength(userId),
+                cycleRepository.getCurrentPhase(userId, today),
+            ) { avgCycleLength, avgPeriodLength, currentPhase ->
+                Triple(avgCycleLength, avgPeriodLength, currentPhase)
+            },
+        ) { (user, cycles, logs), (avgCycleLength, avgPeriodLength, currentPhase) ->
             val cycleDay = calculateCycleDay(cycles, today)
             val logsMap = logs.associateBy { it.logDate }
-            val cells = buildCalendarGrid(ym, cycles, logsMap, avgCycleLength)
+            val cells = buildCalendarGrid(ym, today, cycles, logsMap, avgCycleLength, avgPeriodLength)
 
             val daysDiff = avgCycleLength - cycleDay
             val isOverdue = (currentPhase == CyclePhase.PERIOD_PREDICTED || currentPhase == CyclePhase.PERIOD_MISSED) && cycleDay > avgCycleLength
@@ -73,15 +88,25 @@ class CalendarViewModel(
                 CyclePhase.PERIOD_MISSED -> "Period Missed"
             }
 
+            val bannerText = buildCycleStatusBannerText(
+                currentPhase = currentPhase,
+                isOverdue = isOverdue,
+                overdueDays = overdueDays,
+                avgCycleLength = avgCycleLength,
+                cycles = cycles,
+            )
+
             CalendarState(
                 isLoading = false,
                 selectedYearMonth = ym,
+                selectedDate = selectedDate,
                 gridCells = cells,
                 currentPhase = currentPhase,
                 phaseDisplayName = displayName,
                 cycleDay = cycleDay,
                 daysUntilNextPeriod = daysDiff,
                 periodStatusBadgeText = statusBadge,
+                cycleStatusBannerText = bannerText,
                 isPeriodOverdue = isOverdue,
                 overdueDays = overdueDays,
                 cycleLength = avgCycleLength,
@@ -98,7 +123,12 @@ class CalendarViewModel(
     fun onAction(action: CalendarAction) {
         when (action) {
             is CalendarAction.ChangeMonth -> selectedYearMonth.value = action.yearMonth
-            is CalendarAction.SelectDay -> Unit
+            is CalendarAction.SelectDay -> {
+                if (action.day.isCurrentMonth) {
+                    selectedDateFlow.value = action.day.date ?: selectedYearMonth.value.atDay(action.day.dayNumber)
+                }
+            }
+            CalendarAction.DismissSelectedDay -> selectedDateFlow.value = null
         }
     }
 
@@ -114,9 +144,11 @@ class CalendarViewModel(
 
     private fun buildCalendarGrid(
         yearMonth: YearMonth,
+        today: LocalDate,
         cycles: List<Cycle>,
         logsMap: Map<String, DailyLog>,
-        avgCycleLength: Int
+        avgCycleLength: Int,
+        avgPeriodLength: Int,
     ): List<CalendarGridCell> {
         val list = mutableListOf<CalendarGridCell>()
 
@@ -140,14 +172,15 @@ class CalendarViewModel(
             val log = logsMap[dateStr]
             val hasDotBelow = log != null && (log.symptoms.isNotEmpty() || log.mood != null)
 
-            val type = deriveDayType(date, log, cycles, avgCycleLength)
+            val type = deriveDayType(date, today, log, cycles, avgCycleLength, avgPeriodLength)
 
             list.add(
                 CalendarGridCell(
                     dayNumber = d,
                     isCurrentMonth = true,
                     type = type,
-                    hasDotBelow = hasDotBelow
+                    hasDotBelow = hasDotBelow,
+                    date = date,
                 )
             )
         }
@@ -162,11 +195,13 @@ class CalendarViewModel(
         return list
     }
 
-    private fun deriveDayType(
+    internal fun deriveDayType(
         date: LocalDate,
+        today: LocalDate,
         log: DailyLog?,
         cycles: List<Cycle>,
-        avgCycleLength: Int
+        avgCycleLength: Int,
+        avgPeriodLength: Int = CycleDefaults.DEFAULT_PERIOD_DURATION,
     ): CalendarDayType {
         // 1. Direct logged flow in Room has highest precedence
         if (log?.flowIntensity != null) {
@@ -180,8 +215,8 @@ class CalendarViewModel(
         // 2. Cycle-based period and fertility calculation
         for (cycle in cycles) {
             val cycleStart = try { LocalDate.parse(cycle.startDate) } catch (_: Exception) { null } ?: continue
-            val periodLen = cycle.periodLength ?: 5
-            val cLength = cycle.cycleLength ?: avgCycleLength
+            val periodLen = cycle.periodLength ?: avgPeriodLength
+            val cLength = maxOf(cycle.cycleLength ?: avgCycleLength, 1)
 
             // Period days within the cycle
             if (!date.isBefore(cycleStart) && date.isBefore(cycleStart.plusDays(periodLen.toLong()))) {
@@ -194,23 +229,41 @@ class CalendarViewModel(
                 }
             }
 
-            // Predicted next period window for the current cycle (when past cycle length)
+            // Projected future cycles / missed period window for the current cycle
             if (cycle.isCurrent) {
                 val predictedNextStart = cycleStart.plusDays(cLength.toLong())
-                val predictedPeriodEnd = predictedNextStart.plusDays(periodLen.toLong())
-                val missedThresholdDate = predictedNextStart.plusDays(10)
-                if (!date.isBefore(missedThresholdDate)) {
-                    return CalendarDayType.PERIOD_MISSED
-                } else if (!date.isBefore(predictedNextStart) && date.isBefore(predictedPeriodEnd)) {
-                    return CalendarDayType.PERIOD_PREDICTED
+                val missedThresholdDate = predictedNextStart.plusDays(CycleDefaults.MISSED_PERIOD_THRESHOLD_DAYS.toLong())
+                if (!date.isBefore(predictedNextStart)) {
+                    val isActualMissedDay =
+                        (!today.isBefore(missedThresholdDate) && !date.isBefore(missedThresholdDate) && !date.isAfter(today)) ||
+                            (cycle.isMissed && !date.isAfter(today))
+                    if (isActualMissedDay) {
+                        return CalendarDayType.PERIOD_MISSED
+                    }
+
+                    // Project future cycles repeating by avgCycleLength
+                    val safeProjectionLength = maxOf(avgCycleLength, 1)
+                    val safePeriodLen = avgPeriodLength.coerceIn(1, safeProjectionLength)
+                    val daysSinceStart = ChronoUnit.DAYS.between(cycleStart, date).toInt()
+                    val projectedCycleDay = (daysSinceStart % safeProjectionLength) + 1
+                    val projOvuDay = maxOf(safeProjectionLength - CycleDefaults.DEFAULT_LUTEAL_PHASE_DAYS, safePeriodLen + 1)
+
+                    return when {
+                        projectedCycleDay in 1..safePeriodLen -> CalendarDayType.PERIOD_PREDICTED
+                        projectedCycleDay == projOvuDay -> CalendarDayType.OVULATION
+                        projectedCycleDay == projOvuDay - 1 || projectedCycleDay == projOvuDay - 2 -> CalendarDayType.FERTILE_FILLED
+                        projectedCycleDay == projOvuDay - 3 || projectedCycleDay == projOvuDay - 4 || projectedCycleDay == projOvuDay + 1 -> CalendarDayType.FERTILE_OUTLINE
+                        else -> CalendarDayType.NORMAL
+                    }
                 }
             }
 
-            // Ovulation & Fertile window
+            // Ovulation & Fertile window within this cycle (Day N = start + N - 1)
             val ovuDate = if (cycle.ovulationDate != null) {
                 try { LocalDate.parse(cycle.ovulationDate) } catch (_: Exception) { null }
             } else {
-                cycleStart.plusDays(maxOf(cLength - 14, periodLen + 1).toLong())
+                val ovuDay = maxOf(cLength - CycleDefaults.DEFAULT_LUTEAL_PHASE_DAYS, periodLen + 1)
+                cycleStart.plusDays((ovuDay - 1).toLong())
             }
 
             if (ovuDate != null) {
@@ -227,6 +280,35 @@ class CalendarViewModel(
         }
 
         return CalendarDayType.NORMAL
+    }
+
+    private fun buildCycleStatusBannerText(
+        currentPhase: CyclePhase,
+        isOverdue: Boolean,
+        overdueDays: Int,
+        avgCycleLength: Int,
+        cycles: List<Cycle>,
+    ): String {
+        val completedLengths = cycles
+            .filter { !it.isCurrent && !it.isMissed && it.cycleLength != null }
+            .mapNotNull { it.cycleLength }
+            .filter { it in CycleDefaults.MIN_CYCLE_LENGTH..CycleDefaults.MAX_CYCLE_LENGTH }
+        val minLen = completedLengths.minOrNull()
+        val maxLen = completedLengths.maxOrNull()
+
+        return when {
+            currentPhase == CyclePhase.PERIOD_MISSED ->
+                "Your period is $overdueDays ${if (overdueDays == 1) "day" else "days"} late. Log flow when bleeding starts or mark as missed."
+
+            isOverdue ->
+                "Your period is $overdueDays ${if (overdueDays == 1) "day" else "days"} past your typical $avgCycleLength-day cycle."
+
+            completedLengths.size >= 2 && minLen != null && maxLen != null && (maxLen - minLen) > 4 ->
+                "Your cycle length varies ($minLen–$maxLen days, avg $avgCycleLength days)."
+
+            else ->
+                "Your average cycle length is steady at $avgCycleLength days."
+        }
     }
 
     private fun buildPhaseDescription(

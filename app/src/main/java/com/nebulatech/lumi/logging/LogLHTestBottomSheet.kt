@@ -1,5 +1,7 @@
 package com.nebulatech.lumi.logging
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CameraAlt
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -42,11 +45,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -62,12 +67,17 @@ import com.nebulatech.lumi.ui.theme.BorderSoft
 import com.nebulatech.lumi.ui.theme.DividerSubtle
 import com.nebulatech.lumi.ui.theme.OutlineVariant
 import com.nebulatech.lumi.ui.theme.RoseTintLightest
+import com.nebulatech.lumi.ui.theme.SuccessGreen
 import com.nebulatech.lumi.ui.theme.SurfaceContainerLow
 import com.nebulatech.lumi.ui.theme.SurfaceSoft
 import com.nebulatech.lumi.ui.theme.TextHint
 import com.nebulatech.lumi.ui.theme.TextPrimary
 import com.nebulatech.lumi.ui.theme.TextSecondary
 import com.nebulatech.lumi.ui.theme.TextStrong
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 
 enum class LHIntensity(
     val title: String,
@@ -83,14 +93,40 @@ enum class LHIntensity(
 fun LogLHTestBottomSheet(
     onDismissRequest: () -> Unit,
     onSaveResult: (LHIntensity, String, String?) -> Unit = { _, _, _ -> },
+    isSaving: Boolean = false,
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     modifier: Modifier = Modifier
 ) {
     val tracker = LocalAnalyticsTracker.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     TrackScreenView("log_lh_test_sheet")
 
     var selectedIntensity by remember { mutableStateOf(LHIntensity.HIGH) }
     var testBrand by remember { mutableStateOf("") }
+    var photoLocalPath by remember { mutableStateOf<String?>(null) }
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent(),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val savedPath = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val dir = File(context.filesDir, "lh_strips").apply { mkdirs() }
+                        val destFile = File(dir, "lh_${System.currentTimeMillis()}.jpg")
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            destFile.outputStream().use { output ->
+                                input.copyTo(output)
+                            }
+                        }
+                        if (destFile.exists() && destFile.length() > 0) destFile.absolutePath else null
+                    }.getOrNull()
+                }
+                photoLocalPath = savedPath
+            }
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -269,28 +305,59 @@ fun LogLHTestBottomSheet(
                     .fillMaxWidth()
                     .height(90.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(SurfaceSoft)
+                    .background(if (photoLocalPath != null) RoseTintLightest else SurfaceSoft)
                     .border(
                         width = 1.dp,
-                        color = OutlineVariant,
+                        color = if (photoLocalPath != null) Primary else OutlineVariant,
                         shape = RoundedCornerShape(16.dp)
                     )
-                    .clickable { /* Photo picker hook */ },
+                    .clickable { photoPickerLauncher.launch("image/*") },
                 contentAlignment = Alignment.Center
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(BorderSoft),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.CameraAlt,
-                        contentDescription = stringResource(R.string.take_photo_desc),
-                        tint = Primary,
-                        modifier = Modifier.size(22.dp)
-                    )
+                if (photoLocalPath != null) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.CheckCircle,
+                            contentDescription = null,
+                            tint = SuccessGreen,
+                            modifier = Modifier.size(22.dp),
+                        )
+                        Text(
+                            text = "Strip photo attached",
+                            fontFamily = ManropeFontFamily,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = TextPrimary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        IconButton(onClick = { photoLocalPath = null }) {
+                            Icon(
+                                imageVector = Icons.Outlined.Close,
+                                contentDescription = "Remove photo",
+                                tint = TextSecondary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(BorderSoft),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.CameraAlt,
+                            contentDescription = stringResource(R.string.take_photo_desc),
+                            tint = Primary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
                 }
             }
 
@@ -329,9 +396,9 @@ fun LogLHTestBottomSheet(
                             screenName = "log_lh_test_sheet",
                         )
                         tracker.trackEvent("lh_test_logged")
-                        onSaveResult(selectedIntensity, testBrand, null)
-                        onDismissRequest()
+                        onSaveResult(selectedIntensity, testBrand, photoLocalPath)
                     },
+                    enabled = !isSaving,
                     modifier = Modifier
                         .weight(1f)
                         .height(52.dp),

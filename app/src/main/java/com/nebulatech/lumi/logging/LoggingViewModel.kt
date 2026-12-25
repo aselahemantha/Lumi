@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nebulatech.lumi.data.model.BbtSource
 import com.nebulatech.lumi.data.model.CyclePhase
+import com.nebulatech.lumi.data.model.DailyLog
 import com.nebulatech.lumi.data.model.FlowIntensityType
 import com.nebulatech.lumi.data.model.LhIntensityType
 import com.nebulatech.lumi.data.model.MoodType
@@ -14,6 +15,7 @@ import com.nebulatech.lumi.data.repository.LhTestRepository
 import com.nebulatech.lumi.data.repository.RoomUserRepository
 import com.nebulatech.lumi.core.domain.Result
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
@@ -30,13 +32,46 @@ class LoggingViewModel(
 ) : ViewModel() {
 
     private val userId = RoomUserRepository.DEFAULT_LOCAL_USER_ID
-    private val today = LocalDate.now()
 
     private val _state = MutableStateFlow(LoggingState())
     val state = _state.asStateFlow()
 
     private val _events = Channel<LoggingEvent>()
     val events = _events.receiveAsFlow()
+
+    fun observeLogForDate(date: LocalDate): Flow<DailyLog?> =
+        dailyLogRepository.getLogForDate(userId, date)
+
+    fun saveQuickSymptoms(symptoms: Set<String>, logDate: LocalDate = LocalDate.now()) {
+        viewModelScope.launch {
+            _state.update { it.copy(isSaving = true) }
+            try {
+                val existing = dailyLogRepository.getLogForDate(userId, logDate).first()
+                val currentCycleId = existing?.cycleId ?: cycleRepository.getCurrentCycle(userId).first()?.id
+                val cycleDay = existing?.cycleDay ?: cycleRepository.getCycleDay(userId, logDate).first()
+                val cyclePhase = existing?.cyclePhase ?: cycleRepository.getCurrentPhase(userId, logDate).first()
+
+                val result = dailyLogRepository.saveFlowLog(
+                    userId = userId,
+                    date = logDate,
+                    flowIntensity = existing?.flowIntensity,
+                    mood = existing?.mood,
+                    symptoms = symptoms,
+                    cycleId = currentCycleId,
+                    cycleDay = cycleDay,
+                    cyclePhase = cyclePhase,
+                )
+                when (result) {
+                    is Result.Success -> _events.send(LoggingEvent.FlowSaved)
+                    is Result.Error -> _events.send(LoggingEvent.SaveError("Failed to save symptoms"))
+                }
+            } catch (e: Exception) {
+                _events.send(LoggingEvent.SaveError(e.message ?: "Unknown error"))
+            } finally {
+                _state.update { it.copy(isSaving = false) }
+            }
+        }
+    }
 
     fun onAction(action: LoggingAction) {
         when (action) {
@@ -50,12 +85,18 @@ class LoggingViewModel(
         viewModelScope.launch {
             _state.update { it.copy(isSaving = true) }
             try {
+                val today = LocalDate.now()
                 val targetDate = action.logDate
                 val phaseOnTarget = cycleRepository.getCurrentPhase(userId, targetDate).first()
                 val cycleDayOnTarget = cycleRepository.getCycleDay(userId, targetDate).first()
                 val phaseToday = cycleRepository.getCurrentPhase(userId, today).first()
                 val avgCycleLength = cycleRepository.getAverageCycleLength(userId).first()
                 val avgPeriodLength = cycleRepository.getAveragePeriodLength(userId).first()
+                val existingCurrentCycle = cycleRepository.getCurrentCycle(userId).first()
+                val existingCycleStart = existingCurrentCycle?.startDate?.let {
+                    runCatching { LocalDate.parse(it) }.getOrNull()
+                }
+                val isAfterCurrentCycleStart = existingCycleStart == null || targetDate.isAfter(existingCycleStart)
 
                 val isPeriodDueOrMissed =
                     phaseOnTarget == CyclePhase.PERIOD_PREDICTED ||
@@ -77,8 +118,8 @@ class LoggingViewModel(
                 }
 
                 // If period is predicted/overdue/late luteal (on targetDate or today after initial period window)
-                // and user logs flow, auto-start a new cycle on targetDate.
-                val shouldStartNewCycle = effectiveFlow != null && (
+                // and user logs flow strictly after the current cycle start, auto-start a new cycle on targetDate.
+                val shouldStartNewCycle = effectiveFlow != null && isAfterCurrentCycleStart && (
                     phaseOnTarget == CyclePhase.PERIOD_PREDICTED ||
                     phaseOnTarget == CyclePhase.PERIOD_MISSED ||
                     phaseOnTarget == CyclePhase.LATE_LUTEAL ||
@@ -90,7 +131,7 @@ class LoggingViewModel(
                     val newCycleResult = cycleRepository.startNewCycle(userId, targetDate)
                     currentCycleId = (newCycleResult as? Result.Success)?.data?.id
                 } else {
-                    currentCycleId = cycleRepository.getCurrentCycle(userId).first()?.id
+                    currentCycleId = existingCurrentCycle?.id
                 }
 
                 // Re-read after potentially starting new cycle (cycleDay will now be 1)
@@ -123,7 +164,23 @@ class LoggingViewModel(
         viewModelScope.launch {
             _state.update { it.copy(isSaving = true) }
             try {
-                val temp = action.temperatureStr.toDoubleOrNull() ?: return@launch
+                val temp = action.temperatureStr.toDoubleOrNull()
+                val validRange = if (action.temperatureUnit.equals("C", ignoreCase = true)) {
+                    35.0..42.0
+                } else {
+                    95.0..107.6
+                }
+                if (temp == null || temp !in validRange) {
+                    val rangeLabel = if (action.temperatureUnit.equals("C", ignoreCase = true)) {
+                        "35.0–42.0°C"
+                    } else {
+                        "95.0–107.6°F"
+                    }
+                    _events.send(LoggingEvent.SaveError("Please enter a valid temperature ($rangeLabel)"))
+                    return@launch
+                }
+
+                val today = LocalDate.now()
                 val currentCycle = cycleRepository.getCurrentCycle(userId).first()
                 val cycleDay = cycleRepository.getCycleDay(userId, today).first()
 
@@ -132,7 +189,7 @@ class LoggingViewModel(
                     date = today,
                     temperature = temp,
                     temperatureUnit = action.temperatureUnit,
-                    readingTime = null,
+                    readingTime = action.readingTime,
                     cycleId = currentCycle?.id,
                     cycleDay = cycleDay,
                     disturbedSleep = action.disturbedSleep,
@@ -155,6 +212,7 @@ class LoggingViewModel(
         viewModelScope.launch {
             _state.update { it.copy(isSaving = true) }
             try {
+                val today = LocalDate.now()
                 val currentCycle = cycleRepository.getCurrentCycle(userId).first()
                 val cycleDay = cycleRepository.getCycleDay(userId, today).first()
 
@@ -163,6 +221,7 @@ class LoggingViewModel(
                     date = today,
                     intensity = action.intensity.toDomainType(),
                     testBrand = action.brand?.takeIf { it.isNotBlank() },
+                    photoLocalPath = action.photoLocalPath,
                     cycleId = currentCycle?.id,
                     cycleDay = cycleDay
                 )
@@ -181,6 +240,7 @@ class LoggingViewModel(
     // ── Enum Mappers ──────────────────────────────────────────────────────────
 
     private fun FlowIntensity.toDomainType(): FlowIntensityType = when (this) {
+        FlowIntensity.SPOTTING -> FlowIntensityType.SPOTTING
         FlowIntensity.LIGHT -> FlowIntensityType.LIGHT
         FlowIntensity.MEDIUM -> FlowIntensityType.MEDIUM
         FlowIntensity.HEAVY -> FlowIntensityType.HEAVY

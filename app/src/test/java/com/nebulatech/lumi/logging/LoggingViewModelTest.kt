@@ -8,6 +8,7 @@ import com.nebulatech.lumi.data.model.BbtSource
 import com.nebulatech.lumi.data.model.Cycle
 import com.nebulatech.lumi.data.model.CyclePhase
 import com.nebulatech.lumi.data.model.DailyLog
+import com.nebulatech.lumi.data.model.DailySymptom
 import com.nebulatech.lumi.data.model.FlowIntensityType
 import com.nebulatech.lumi.data.model.LhIntensityType
 import com.nebulatech.lumi.data.model.LhTest
@@ -143,6 +144,83 @@ class LoggingViewModelTest {
         assertEquals(FlowIntensityType.MEDIUM, fakeDailyLogRepository.savedFlowLogRecord?.flowIntensity)
     }
 
+    @Test
+    fun `saveBbt rejects out-of-range temperature and saves valid temperature with readingTime`() = runTest {
+        viewModel.onAction(
+            LoggingAction.SaveBbt(
+                temperatureStr = "999.0",
+                temperatureUnit = "F",
+                disturbedSleep = false,
+                feverIllness = false,
+                readingTime = "07:15",
+            ),
+        )
+        advanceUntilIdle()
+        assertEquals(null, fakeBbtRepository.savedTemperature)
+
+        viewModel.onAction(
+            LoggingAction.SaveBbt(
+                temperatureStr = ".",
+                temperatureUnit = "C",
+                disturbedSleep = false,
+                feverIllness = false,
+                readingTime = "07:15",
+            ),
+        )
+        advanceUntilIdle()
+        assertEquals(null, fakeBbtRepository.savedTemperature)
+
+        viewModel.onAction(
+            LoggingAction.SaveBbt(
+                temperatureStr = "36.7",
+                temperatureUnit = "C",
+                disturbedSleep = false,
+                feverIllness = false,
+                readingTime = "07:15",
+            ),
+        )
+        advanceUntilIdle()
+        assertEquals(36.7, fakeBbtRepository.savedTemperature)
+        assertEquals("07:15", fakeBbtRepository.savedReadingTime)
+    }
+
+    @Test
+    fun `saveQuickSymptoms preserves existing flow and mood while updating symptoms`() = runTest {
+        val logDate = LocalDate.of(2026, 12, 20)
+        fakeDailyLogRepository.existingLog = DailyLog(
+            id = "existing-1",
+            userId = "local-user-default",
+            cycleId = "cycle-1",
+            logDate = logDate.toString(),
+            cycleDay = 24,
+            cyclePhase = CyclePhase.LATE_LUTEAL,
+            flowIntensity = FlowIntensityType.SPOTTING,
+            mood = MoodType.TIRED,
+            symptoms = listOf(
+                DailySymptom(
+                    id = "s-1",
+                    dailyLogId = "existing-1",
+                    userId = "local-user-default",
+                    logDate = logDate.toString(),
+                    symptomKey = "ENERGY",
+                    symptomDisplayName = "Energy",
+                    createdAt = "now",
+                ),
+            ),
+            createdAt = "now",
+            updatedAt = "now",
+        )
+
+        viewModel.saveQuickSymptoms(setOf("Energy", "Mood", "Cravings"), logDate)
+        advanceUntilIdle()
+
+        val saved = fakeDailyLogRepository.savedFlowLogRecord
+        assertNotNull(saved)
+        assertEquals(FlowIntensityType.SPOTTING, saved?.flowIntensity)
+        assertEquals(MoodType.TIRED, saved?.mood)
+        assertEquals(setOf("Energy", "Mood", "Cravings"), saved?.symptoms)
+    }
+
     // ── Test Fakes ────────────────────────────────────────────────────────────
 
     private class FakeDailyLogRepository : DailyLogRepository {
@@ -158,8 +236,9 @@ class LoggingViewModelTest {
         )
 
         var savedFlowLogRecord: SavedFlowRecord? = null
+        var existingLog: DailyLog? = null
 
-        override fun getLogForDate(userId: String, date: LocalDate): Flow<DailyLog?> = flowOf(null)
+        override fun getLogForDate(userId: String, date: LocalDate): Flow<DailyLog?> = flowOf(existingLog)
 
         override suspend fun getOrCreateLogForDate(
             userId: String,
@@ -264,6 +343,11 @@ class LoggingViewModelTest {
         ): EmptyResult<DataError.Local> = Result.Success(Unit)
 
         override suspend fun updateCycle(cycle: Cycle): EmptyResult<DataError.Local> = Result.Success(Unit)
+        override suspend fun syncBaselineWithProfile(
+            userId: String,
+            cycleLength: Int,
+            periodDuration: Int,
+        ): EmptyResult<DataError.Local> = Result.Success(Unit)
         override suspend fun markCurrentCycleAsMissed(userId: String): EmptyResult<DataError.Local> = Result.Success(Unit)
         override fun getCycleDay(userId: String, targetDate: LocalDate): Flow<Int> = flowOf(cycleDay)
         override fun getAverageCycleLength(userId: String): Flow<Int> = flowOf(avgCycleLength)
@@ -272,6 +356,9 @@ class LoggingViewModelTest {
     }
 
     private class FakeBbtRepository : BbtRepository {
+        var savedTemperature: Double? = null
+        var savedReadingTime: String? = null
+
         override fun getBbtForDate(userId: String, date: LocalDate): Flow<BbtReading?> = flowOf(null)
         override fun getBbtForCycle(cycleId: String): Flow<List<BbtReading>> = flowOf(emptyList())
         override fun getBbtInRange(userId: String, fromDate: LocalDate, toDate: LocalDate): Flow<List<BbtReading>> = flowOf(emptyList())
@@ -286,7 +373,25 @@ class LoggingViewModelTest {
             disturbedSleep: Boolean,
             feverIllness: Boolean,
             source: BbtSource
-        ): Result<BbtReading, DataError.Local> = Result.Error(DataError.Local.UNKNOWN)
+        ): Result<BbtReading, DataError.Local> {
+            savedTemperature = temperature
+            savedReadingTime = readingTime
+            return Result.Success(
+                BbtReading(
+                    id = "bbt-1",
+                    userId = userId,
+                    readingDate = date.toString(),
+                    readingTime = readingTime,
+                    temperature = temperature,
+                    temperatureUnit = temperatureUnit,
+                    disturbedSleep = disturbedSleep,
+                    feverIllness = feverIllness,
+                    source = source,
+                    createdAt = "now",
+                    updatedAt = "now",
+                ),
+            )
+        }
     }
 
     private class FakeLhTestRepository : LhTestRepository {

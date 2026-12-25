@@ -8,6 +8,7 @@ import androidx.compose.material.icons.outlined.Thermostat
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nebulatech.lumi.core.currentDateFlow
 import com.nebulatech.lumi.data.model.BbtReading
 import com.nebulatech.lumi.data.model.Cycle
 import com.nebulatech.lumi.data.model.CyclePhase
@@ -21,15 +22,18 @@ import com.nebulatech.lumi.data.repository.RoomUserRepository
 import com.nebulatech.lumi.data.repository.UserRepository
 import com.nebulatech.lumi.home.components.BbtChartPoint
 import com.nebulatech.lumi.home.components.LogEntryItem
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import kotlin.math.round
 
 private data class TodayLogsData(
     val dailyLog: DailyLog?,
@@ -39,6 +43,7 @@ private data class TodayLogsData(
     val recentDailyLogs: List<DailyLog>
 )
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModel(
     userRepository: UserRepository,
     private val cycleRepository: CycleRepository,
@@ -48,90 +53,96 @@ class HomeViewModel(
 ) : ViewModel() {
 
     private val userId = RoomUserRepository.DEFAULT_LOCAL_USER_ID
-    private val today = LocalDate.now()
 
     private val _events = Channel<HomeEvent>()
     val events = _events.receiveAsFlow()
 
-    val state: StateFlow<HomeState> = combine(
+    val state: StateFlow<HomeState> = currentDateFlow().flatMapLatest { today ->
         combine(
-            userRepository.getCurrentUser(),
-            cycleRepository.getCurrentCycle(userId),
-            cycleRepository.getCycleDay(userId, today)
-        ) { user, cycle, cycleDay -> Triple(user, cycle, cycleDay) },
-        combine(
-            cycleRepository.getAverageCycleLength(userId),
-            cycleRepository.getAveragePeriodLength(userId),
-            cycleRepository.getCurrentPhase(userId, today)
-        ) { avgCycle, avgPeriod, phase -> Triple(avgCycle, avgPeriod, phase) },
-        combine(
-            dailyLogRepository.getLogForDate(userId, today),
-            bbtRepository.getBbtForDate(userId, today),
-            lhTestRepository.getLhTestForDate(userId, today),
-            bbtRepository.getBbtInRange(userId, today.minusDays(35), today),
-            dailyLogRepository.getLogsInRange(userId, today.minusDays(30), today)
-        ) { dailyLog, bbtReading, lhTest, recentBbtReadings, recentDailyLogs ->
-            TodayLogsData(dailyLog, bbtReading, lhTest, recentBbtReadings, recentDailyLogs)
-        }
-    ) { (user, cycle, cycleDay), (avgCycleLength, avgPeriodLength, phase), logsData ->
-        if (user == null) {
-            viewModelScope.launch { _events.send(HomeEvent.NavigateToOnboarding) }
-            return@combine HomeState(isLoading = false)
-        }
+            combine(
+                userRepository.getCurrentUser(),
+                cycleRepository.getCurrentCycle(userId),
+                cycleRepository.getCycleDay(userId, today)
+            ) { user, cycle, cycleDay -> Triple(user, cycle, cycleDay) },
+            combine(
+                cycleRepository.getAverageCycleLength(userId),
+                cycleRepository.getAveragePeriodLength(userId),
+                cycleRepository.getCurrentPhase(userId, today)
+            ) { avgCycle, avgPeriod, phase -> Triple(avgCycle, avgPeriod, phase) },
+            combine(
+                dailyLogRepository.getLogForDate(userId, today),
+                bbtRepository.getBbtForDate(userId, today),
+                lhTestRepository.getLhTestForDate(userId, today),
+                bbtRepository.getBbtInRange(userId, today.minusDays(35), today),
+                dailyLogRepository.getLogsInRange(userId, today.minusDays(30), today)
+            ) { dailyLog, bbtReading, lhTest, recentBbtReadings, recentDailyLogs ->
+                TodayLogsData(dailyLog, bbtReading, lhTest, recentBbtReadings, recentDailyLogs)
+            }
+        ) { (user, cycle, cycleDay), (avgCycleLength, avgPeriodLength, phase), logsData ->
+            if (user == null) {
+                viewModelScope.launch { _events.send(HomeEvent.NavigateToOnboarding) }
+                return@combine HomeState(isLoading = false)
+            }
 
-        val topSymptom = logsData.recentDailyLogs
-            .flatMap { it.symptoms }
-            .map { it.symptomDisplayName }
-            .groupBy { it }
-            .maxByOrNull { it.value.size }
-            ?.key
+            val topSymptom = logsData.recentDailyLogs
+                .flatMap { it.symptoms }
+                .map { it.symptomDisplayName }
+                .groupBy { it }
+                .maxByOrNull { it.value.size }
+                ?.key
+            val todaysSymptomNames = logsData.dailyLog?.symptoms
+                ?.map { it.symptomDisplayName }
+                ?.toSet()
+                .orEmpty()
 
-        val progressRatio = (cycleDay.toFloat() / avgCycleLength.toFloat()).coerceIn(0f, 1f)
-        val overdueDays = if (cycleDay > avgCycleLength) cycleDay - avgCycleLength else 0
-        val subLabel = buildSubLabel(phase, cycleDay, avgCycleLength, avgPeriodLength, overdueDays)
-        val (insightTitle, insightText) = buildInsight(
-            phase = phase,
-            overdueDays = overdueDays,
-            bbtReading = logsData.bbtReading,
-            lhTest = logsData.lhTest,
-            topSymptom = topSymptom,
-            cycleDay = cycleDay
-        )
-        val next7Days = buildNext7Days(today, cycle, avgCycleLength, avgPeriodLength)
-        val todaysLogs = buildTodaysLogs(logsData.dailyLog, logsData.bbtReading, logsData.lhTest)
-        val todayBbtTemp = logsData.bbtReading?.let { "${it.temperature}°${it.temperatureUnit}" }
-        val bbtChartPoints = buildBbtChartPoints(logsData.recentBbtReadings, cycle, today)
-        val ovulationDay = maxOf(avgCycleLength - 14, avgPeriodLength + 1)
-        val daysToOvulation = ovulationDay - cycleDay
-        val fertilityDesc = when {
-            daysToOvulation <= 0 -> "Estimated ovulation day. This is your peak fertility window."
-            daysToOvulation == 1 -> "Ovulation expected tomorrow. This is your peak window."
-            else -> "Ovulation expected in ~$daysToOvulation days. You are in your fertile window."
+            val progressRatio = (cycleDay.toFloat() / avgCycleLength.toFloat()).coerceIn(0f, 1f)
+            val overdueDays = if (cycleDay > avgCycleLength) cycleDay - avgCycleLength else 0
+            val subLabel = buildSubLabel(phase, cycleDay, avgCycleLength, avgPeriodLength, overdueDays)
+            val (insightTitle, insightText) = buildInsight(
+                phase = phase,
+                overdueDays = overdueDays,
+                bbtReading = logsData.bbtReading,
+                lhTest = logsData.lhTest,
+                topSymptom = topSymptom,
+                cycleDay = cycleDay
+            )
+            val next7Days = buildNext7Days(today, cycle, avgCycleLength, avgPeriodLength)
+            val todaysLogs = buildTodaysLogs(logsData.dailyLog, logsData.bbtReading, logsData.lhTest)
+            val todayBbtTemp = logsData.bbtReading?.let { "${it.temperature}°${it.temperatureUnit}" }
+            val bbtChartPoints = buildBbtChartPoints(logsData.recentBbtReadings, cycle, today)
+            val ovulationDay = maxOf(avgCycleLength - 14, avgPeriodLength + 1)
+            val daysToOvulation = ovulationDay - cycleDay
+            val fertilityDesc = when {
+                daysToOvulation <= 0 -> "Estimated ovulation day. This is your peak fertility window."
+                daysToOvulation == 1 -> "Ovulation expected tomorrow. This is your peak window."
+                else -> "Ovulation expected in ~$daysToOvulation days. You are in your fertile window."
+            }
+
+            HomeState(
+                isLoading = false,
+                layoutType = phase.toLayoutType(),
+                cycleDay = cycleDay,
+                cycleLength = avgCycleLength,
+                periodLength = avgPeriodLength,
+                progressRatio = progressRatio,
+                subLabelText = subLabel,
+                userName = user.name,
+                hasCycle = cycle != null,
+                currentPhase = phase,
+                insightTitle = insightTitle,
+                insightText = insightText,
+                isPeriodPredicted = phase == CyclePhase.PERIOD_PREDICTED,
+                isPeriodMissed = phase == CyclePhase.PERIOD_MISSED,
+                overdueDays = overdueDays,
+                next7Days = next7Days,
+                todaysLogs = todaysLogs,
+                todayBbtTemperature = todayBbtTemp,
+                bbtChartPoints = bbtChartPoints,
+                mostFrequentSymptom = topSymptom,
+                todaysSymptomNames = todaysSymptomNames,
+                fertilityDescription = fertilityDesc
+            )
         }
-
-        HomeState(
-            isLoading = false,
-            layoutType = phase.toLayoutType(),
-            cycleDay = cycleDay,
-            cycleLength = avgCycleLength,
-            periodLength = avgPeriodLength,
-            progressRatio = progressRatio,
-            subLabelText = subLabel,
-            userName = user.name,
-            hasCycle = cycle != null,
-            currentPhase = phase,
-            insightTitle = insightTitle,
-            insightText = insightText,
-            isPeriodPredicted = phase == CyclePhase.PERIOD_PREDICTED,
-            isPeriodMissed = phase == CyclePhase.PERIOD_MISSED,
-            overdueDays = overdueDays,
-            next7Days = next7Days,
-            todaysLogs = todaysLogs,
-            todayBbtTemperature = todayBbtTemp,
-            bbtChartPoints = bbtChartPoints,
-            mostFrequentSymptom = topSymptom,
-            fertilityDescription = fertilityDesc
-        )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -142,7 +153,7 @@ class HomeViewModel(
         when (action) {
             HomeAction.StartNewPeriod -> {
                 viewModelScope.launch {
-                    cycleRepository.startNewCycle(userId, today)
+                    cycleRepository.startNewCycle(userId, LocalDate.now())
                 }
             }
             HomeAction.MarkPeriodAsMissed -> {
@@ -337,14 +348,16 @@ class HomeViewModel(
         val cycleStart = currentCycle?.startDate?.let {
             try { LocalDate.parse(it) } catch (_: Exception) { null }
         }
-        return readings
-            .filter { reading ->
-                if (currentCycle?.id != null && reading.cycleId == currentCycle.id) true
-                else if (cycleStart != null) {
-                    val rDate = try { LocalDate.parse(reading.readingDate) } catch (_: Exception) { null }
-                    rDate != null && !rDate.isBefore(cycleStart)
-                } else true
-            }
+        val cycleReadings = readings.filter { reading ->
+            if (currentCycle?.id != null && reading.cycleId == currentCycle.id) true
+            else if (cycleStart != null) {
+                val rDate = try { LocalDate.parse(reading.readingDate) } catch (_: Exception) { null }
+                rDate != null && !rDate.isBefore(cycleStart)
+            } else true
+        }
+        val displayUnit = cycleReadings.maxByOrNull { it.readingDate }?.temperatureUnit ?: "F"
+
+        return cycleReadings
             .mapNotNull { reading ->
                 val rDate = try { LocalDate.parse(reading.readingDate) } catch (_: Exception) { null }
                 val cDay = reading.cycleDay ?: if (cycleStart != null && rDate != null) {
@@ -352,15 +365,28 @@ class HomeViewModel(
                 } else null
 
                 if (cDay != null && cDay > 0) {
+                    val normalizedTemp = convertTemperature(reading.temperature, reading.temperatureUnit, displayUnit)
                     BbtChartPoint(
                         cycleDay = cDay,
-                        temperature = reading.temperature.toFloat(),
-                        unit = reading.temperatureUnit,
+                        temperature = normalizedTemp.toFloat(),
+                        unit = displayUnit,
                         dateString = reading.readingDate,
                         isToday = reading.readingDate == today.toString()
                     )
                 } else null
             }
             .sortedBy { it.cycleDay }
+    }
+
+    private fun convertTemperature(value: Double, fromUnit: String, toUnit: String): Double {
+        if (fromUnit.equals(toUnit, ignoreCase = true)) return round(value * 10.0) / 10.0
+        val converted = when {
+            fromUnit.equals("C", ignoreCase = true) && toUnit.equals("F", ignoreCase = true) ->
+                value * 9.0 / 5.0 + 32.0
+            fromUnit.equals("F", ignoreCase = true) && toUnit.equals("C", ignoreCase = true) ->
+                (value - 32.0) * 5.0 / 9.0
+            else -> value
+        }
+        return round(converted * 10.0) / 10.0
     }
 }
