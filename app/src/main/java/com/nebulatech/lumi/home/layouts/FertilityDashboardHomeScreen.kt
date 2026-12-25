@@ -114,12 +114,12 @@ fun FertilityDashboardHomeScreen(
                     "You are in your peak fertility window."
                 },
                 onLogBBTClick = {
-                    tracker.trackButtonClick("btn_log_bbt", AnalyticsConstants.Screens.HOME_FERTILITY_DASHBOARD)
+                    tracker.trackButtonClick("btn_log_bbt", AnalyticsConstants.Screens.HOME)
                     showBBTSheet = true
                     onLogBBTClick()
                 },
                 onLogLHClick = {
-                    tracker.trackButtonClick("btn_log_lh", AnalyticsConstants.Screens.HOME_FERTILITY_DASHBOARD)
+                    tracker.trackButtonClick("btn_log_lh", AnalyticsConstants.Screens.HOME)
                     showLHSheet = true
                     onLogLHClick()
                 }
@@ -135,7 +135,7 @@ fun FertilityDashboardHomeScreen(
                 currentCycleDay = currentCycleDay,
                 todayTemperature = todayBbtTemperature,
                 onLogBBTClick = {
-                    tracker.trackButtonClick("btn_log_bbt", AnalyticsConstants.Screens.HOME_FERTILITY_DASHBOARD)
+                    tracker.trackButtonClick("btn_log_bbt", AnalyticsConstants.Screens.HOME)
                     showBBTSheet = true
                     onLogBBTClick()
                 }
@@ -144,7 +144,7 @@ fun FertilityDashboardHomeScreen(
             TodaysLogsCard(
                 logs = todaysLogs,
                 onAddMoreLogsClick = {
-                    tracker.trackButtonClick(AnalyticsConstants.Buttons.QUICK_LOG_TODAY, AnalyticsConstants.Screens.HOME_FERTILITY_DASHBOARD)
+                    tracker.trackButtonClick(AnalyticsConstants.Buttons.QUICK_LOG_TODAY, AnalyticsConstants.Screens.HOME)
                     showFlowSheet = true
                     onAddMoreLogsClick()
                 }
@@ -153,7 +153,7 @@ fun FertilityDashboardHomeScreen(
             LibraryFeaturedCard(
                 title = "Understanding LH Surges",
                 onReadArticleClick = {
-                    tracker.trackButtonClick("btn_read_article_lh", AnalyticsConstants.Screens.HOME_FERTILITY_DASHBOARD)
+                    tracker.trackButtonClick("btn_read_article_lh", AnalyticsConstants.Screens.HOME)
                     onReadArticleClick()
                 }
             )

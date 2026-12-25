@@ -2,6 +2,8 @@ package com.nebulatech.lumi.data.local.database
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.nebulatech.lumi.data.local.dao.AppNotificationDao
 import com.nebulatech.lumi.data.local.dao.BbtReadingDao
 import com.nebulatech.lumi.data.local.dao.CustomSymptomDao
@@ -43,7 +45,7 @@ import com.nebulatech.lumi.data.local.entity.UserProfileEntity
         AppNotificationEntity::class
     ],
     version = 3,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class LumiDatabase : RoomDatabase() {
     abstract fun userDao(): UserDao
@@ -61,5 +63,31 @@ abstract class LumiDatabase : RoomDatabase() {
 
     companion object {
         const val DATABASE_NAME = "lumi.db"
+
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `app_notifications` (
+                        `id` TEXT NOT NULL,
+                        `userId` TEXT NOT NULL,
+                        `category` TEXT NOT NULL,
+                        `title` TEXT NOT NULL,
+                        `body` TEXT NOT NULL,
+                        `timeText` TEXT NOT NULL,
+                        `isRead` INTEGER NOT NULL,
+                        `createdAt` TEXT NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `cycles` ADD COLUMN `isMissed` INTEGER NOT NULL DEFAULT 0")
+            }
+        }
     }
 }

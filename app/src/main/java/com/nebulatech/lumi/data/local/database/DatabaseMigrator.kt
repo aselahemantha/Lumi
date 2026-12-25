@@ -12,6 +12,7 @@ import java.io.FileInputStream
 object DatabaseMigrator {
 
     private const val TAG = "DatabaseMigrator"
+    private val HEX_REGEX = Regex("^[0-9a-fA-F]+$")
     private val SQLITE_HEADER = "SQLite format 3\u0000".toByteArray(Charsets.US_ASCII)
 
     init {
@@ -48,12 +49,20 @@ object DatabaseMigrator {
             return
         }
 
+        require(passphraseHex.matches(HEX_REGEX)) {
+            "Database passphrase must be a valid hexadecimal string"
+        }
+
         Log.i(TAG, "Unencrypted SQLite database detected at ${dbFile.absolutePath}. Starting encryption migration...")
 
         val parentDir = dbFile.parentFile ?: return
         val tempEncryptedFile = File(parentDir, "${databaseName}_migrated")
+        val backupFile = File(parentDir, "${databaseName}_backup")
         if (tempEncryptedFile.exists()) {
             tempEncryptedFile.delete()
+        }
+        if (backupFile.exists()) {
+            backupFile.delete()
         }
 
         var unencryptedDb: SQLiteDatabase? = null
@@ -61,30 +70,45 @@ object DatabaseMigrator {
             // Open the plaintext database (no password) in SQLCipher
             unencryptedDb = SQLiteDatabase.openOrCreateDatabase(dbFile.absolutePath, null)
 
+            // Checkpoint WAL so all committed transactions are flushed into the main DB file
+            unencryptedDb.rawQuery("PRAGMA wal_checkpoint(FULL);", null).use { }
+
+            // Capture Room's schema version before export (sqlcipher_export does not copy user_version)
+            var userVersion = 0
+            unencryptedDb.rawQuery("PRAGMA user_version;", null).use { cursor ->
+                if (cursor.moveToFirst()) {
+                    userVersion = cursor.getInt(0)
+                }
+            }
+
             // Attach the new database with encryption key and export data
             val attachSql = "ATTACH DATABASE '${tempEncryptedFile.absolutePath}' AS encrypted KEY '$passphraseHex';"
             unencryptedDb.rawExecSQL(attachSql)
             unencryptedDb.rawExecSQL("SELECT sqlcipher_export('encrypted');")
+            if (userVersion > 0) {
+                unencryptedDb.rawExecSQL("PRAGMA encrypted.user_version = $userVersion;")
+            }
             unencryptedDb.rawExecSQL("DETACH DATABASE encrypted;")
             unencryptedDb.close()
             unencryptedDb = null
 
-            // Delete old unencrypted journal/WAL files if present
+            // Crash-safe swap: move original to backup, move encrypted into place, then clean up
+            if (!dbFile.renameTo(backupFile)) {
+                throw IllegalStateException("Failed to back up original unencrypted database file during migration")
+            }
+            if (!tempEncryptedFile.renameTo(dbFile)) {
+                val restored = backupFile.renameTo(dbFile)
+                throw IllegalStateException(
+                    "Failed to rename migrated database to $databaseName (original restored=$restored)",
+                )
+            }
+
+            backupFile.delete()
             File(parentDir, "$databaseName-wal").delete()
             File(parentDir, "$databaseName-shm").delete()
             File(parentDir, "$databaseName-journal").delete()
 
-            // Replace original unencrypted database file with the newly encrypted database
-            if (dbFile.delete()) {
-                val renamed = tempEncryptedFile.renameTo(dbFile)
-                if (renamed) {
-                    Log.i(TAG, "Database encryption migration completed successfully.")
-                } else {
-                    Log.e(TAG, "Failed to rename migrated database to $databaseName")
-                }
-            } else {
-                Log.e(TAG, "Failed to delete original unencrypted database file during migration")
-            }
+            Log.i(TAG, "Database encryption migration completed successfully (user_version=$userVersion).")
         } catch (e: Exception) {
             Log.e(TAG, "Error during database encryption migration", e)
             if (tempEncryptedFile.exists()) {

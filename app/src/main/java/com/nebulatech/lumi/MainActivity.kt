@@ -65,9 +65,18 @@ import com.nebulatech.lumi.ui.theme.TextMuted
 class MainActivity : FragmentActivity() {
 
     private val analyticsTracker: AnalyticsTracker by inject()
+    private var isUnlocked by mutableStateOf(false)
+    private var isBiometricPromptShowing = false
+
+    companion object {
+        private const val KEY_IS_UNLOCKED = "key_is_unlocked"
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        isUnlocked = savedInstanceState?.getBoolean(KEY_IS_UNLOCKED)
+            ?: !BiometricAuthManager.isBiometricEnabled(this)
+
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(
                 android.graphics.Color.TRANSPARENT,
@@ -84,10 +93,6 @@ class MainActivity : FragmentActivity() {
                     val appVm: AppViewModel = koinViewModel()
                     val isExistingUser by appVm.isExistingUser.collectAsStateWithLifecycle()
 
-                    var isUnlocked by remember {
-                        mutableStateOf(!BiometricAuthManager.isBiometricEnabled(this))
-                    }
-
                     val permissionLauncher = rememberLauncherForActivityResult(
                         contract = ActivityResultContracts.RequestPermission()
                     ) { _ ->
@@ -98,21 +103,6 @@ class MainActivity : FragmentActivity() {
                         analyticsTracker.logBreadcrumb("MainActivity created")
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                             permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                        }
-
-                        if (BiometricAuthManager.isBiometricEnabled(this@MainActivity) && !isUnlocked) {
-                            BiometricAuthManager.showBiometricPrompt(
-                                activity = this@MainActivity,
-                                title = "Unlock Lumi",
-                                subtitle = "Verify your biometric identity to access cycle records",
-                                onSuccess = {
-                                    analyticsTracker.trackEvent(
-                                        AnalyticsConstants.Events.BIOMETRIC_AUTH,
-                                        mapOf(AnalyticsConstants.Params.RESULT to "success_auto_prompt")
-                                    )
-                                    isUnlocked = true
-                                }
-                            )
                         }
                     }
 
@@ -182,18 +172,7 @@ class MainActivity : FragmentActivity() {
                                             buttonName = AnalyticsConstants.Buttons.BIOMETRIC_UNLOCK,
                                             screenName = AnalyticsConstants.Screens.BIOMETRIC_LOCK
                                         )
-                                        BiometricAuthManager.showBiometricPrompt(
-                                            activity = this@MainActivity,
-                                            title = "Unlock Lumi",
-                                            subtitle = "Verify your biometric identity to access cycle records",
-                                            onSuccess = {
-                                                analyticsTracker.trackEvent(
-                                                    AnalyticsConstants.Events.BIOMETRIC_AUTH,
-                                                    mapOf(AnalyticsConstants.Params.RESULT to "success_manual_click")
-                                                )
-                                                isUnlocked = true
-                                            }
-                                        )
+                                        triggerBiometricUnlock("success_manual_click")
                                     },
                                     shape = RoundedCornerShape(16.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = Primary)
@@ -252,5 +231,45 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_IS_UNLOCKED, isUnlocked)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations && BiometricAuthManager.isBiometricEnabled(this)) {
+            isUnlocked = false
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (BiometricAuthManager.isBiometricEnabled(this) && !isUnlocked && !isBiometricPromptShowing) {
+            triggerBiometricUnlock("success_auto_prompt")
+        }
+    }
+
+    private fun triggerBiometricUnlock(analyticsResult: String) {
+        if (isBiometricPromptShowing) return
+        isBiometricPromptShowing = true
+        BiometricAuthManager.showBiometricPrompt(
+            activity = this,
+            title = "Unlock Lumi",
+            subtitle = "Verify your biometric identity to access cycle records",
+            onSuccess = {
+                isBiometricPromptShowing = false
+                analyticsTracker.trackEvent(
+                    AnalyticsConstants.Events.BIOMETRIC_AUTH,
+                    mapOf(AnalyticsConstants.Params.RESULT to analyticsResult),
+                )
+                isUnlocked = true
+            },
+            onError = {
+                isBiometricPromptShowing = false
+            },
+        )
     }
 }

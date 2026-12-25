@@ -1,0 +1,58 @@
+# EditorConfig is awesome: https://EditorConfig.org
+
+# Top-most EditorConfig file
+root = true
+
+# Default settings for all files
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+max_line_length = 120
+
+# Kotlin & Kotlin Script files
+[*.{kt,kts}]
+indent_size = 4
+max_line_length = 120
+
+# IntelliJ / Android Studio Kotlin formatting
+ij_kotlin_allow_trailing_comma = true
+ij_kotlin_allow_trailing_comma_on_call_site = true
+ij_kotlin_imports_layout = *,java.**,javax.**,kotlin.**,^
+ij_kotlin_name_count_to_use_star_import = 2147483647
+ij_kotlin_packages_to_use_import_on_demand = unset
+
+# Ktlint rules & configuration
+ktlint_code_style = android_studio
+ktlint_standard_no-wildcard-imports = enabled
+ktlint_standard_trailing-comma-on-call-site = enabled
+ktlint_standard_trailing-comma-on-declaration-site = enabled
+ktlint_standard_filename = enabled
+ktlint_standard_package-name = enabled
+ktlint_function_signature_body_expression_wrapping = multiline
+ktlint_function_naming_ignore_when_annotated_with = Composable,Preview,PreviewLightDark,PreviewScreenSizes
+
+# XML files (Android layouts, manifests, values, drawables)
+[*.xml]
+indent_size = 4
+ij_xml_keep_line_breaks = false
+
+# TOML configuration files (e.g. Version Catalogs)
+[*.toml]
+indent_size = 2
+
+# JSON & YAML configuration files
+[*.{json,yml,yaml}]
+indent_size = 2
+
+# Properties files
+[*.properties]
+indent_size = 2
+
+# Markdown documentation
+[*.md]
+indent_size = 2
+trim_trailing_whitespace = false

@@ -3,15 +3,22 @@ package com.nebulatech.lumi.profile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nebulatech.lumi.core.domain.Result
+import com.nebulatech.lumi.data.export.HealthExportFormatter
 import com.nebulatech.lumi.data.model.CycleDefaults
 import com.nebulatech.lumi.data.model.UserProfile
+import com.nebulatech.lumi.data.repository.BbtRepository
+import com.nebulatech.lumi.data.repository.CycleRepository
+import com.nebulatech.lumi.data.repository.DailyLogRepository
+import com.nebulatech.lumi.data.repository.LhTestRepository
 import com.nebulatech.lumi.data.repository.NotificationRepository
 import com.nebulatech.lumi.data.repository.RoomUserRepository
 import com.nebulatech.lumi.data.repository.UserRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -24,6 +31,10 @@ import java.util.UUID
 class ProfileViewModel(
     private val userRepository: UserRepository,
     private val notificationRepository: NotificationRepository,
+    private val cycleRepository: CycleRepository,
+    private val dailyLogRepository: DailyLogRepository,
+    private val bbtRepository: BbtRepository,
+    private val lhTestRepository: LhTestRepository,
 ) : ViewModel() {
 
     private val userId = RoomUserRepository.DEFAULT_LOCAL_USER_ID
@@ -131,8 +142,42 @@ class ProfileViewModel(
                 }
             }
 
+            ProfileAction.ExportHealthSummaryCsv -> {
+                viewModelScope.launch(Dispatchers.IO) {
+                    val user = userRepository.getCurrentUser().first()
+                    val profile = userRepository.getUserProfileFlow(userId).first()
+                    val cycles = cycleRepository.getAllCycles(userId).first()
+                    val avgCycleLength = cycleRepository.getAverageCycleLength(userId).first()
+                    val avgPeriodLength = cycleRepository.getAveragePeriodLength(userId).first()
+
+                    val today = LocalDate.now()
+                    val earliestCycleDate = cycles
+                        .mapNotNull { runCatching { LocalDate.parse(it.startDate) }.getOrNull() }
+                        .minOrNull()
+                    val fromDate = earliestCycleDate ?: LocalDate.of(2000, 1, 1)
+                    val toDate = today.plusDays(1)
+
+                    val logs = dailyLogRepository.getLogsInRange(userId, fromDate, toDate).first()
+                    val bbtReadings = bbtRepository.getBbtInRange(userId, fromDate, toDate).first()
+                    val lhTests = lhTestRepository.getLhTestsInRange(userId, fromDate, toDate).first()
+
+                    val csv = HealthExportFormatter.buildCsvSummary(
+                        userName = user?.name,
+                        profile = profile,
+                        avgCycleLength = avgCycleLength,
+                        avgPeriodLength = avgPeriodLength,
+                        cycles = cycles,
+                        logs = logs,
+                        bbtReadings = bbtReadings,
+                        lhTests = lhTests,
+                        generatedDate = today,
+                    )
+                    _events.send(ProfileEvent.ShareCsvExport(csv))
+                }
+            }
+
             ProfileAction.LogoutAndClearData -> {
-                viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                viewModelScope.launch(Dispatchers.IO) {
                     userRepository.clearAllData()
                     _events.send(ProfileEvent.LoggedOutAndAppClosed)
                 }

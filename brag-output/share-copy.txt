@@ -1,0 +1,2 @@
+Introducing Lumi: an intelligent, privacy-first, offline-first cycle and fertility tracker for Android.
+Built with Jetpack Compose, Room + SQLCipher 256-bit encryption, and hardware-backed biometric lock so your health data never leaves your device.

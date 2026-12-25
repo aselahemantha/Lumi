@@ -4,6 +4,7 @@ object AnalyticsConstants {
     // Screen Names
     object Screens {
         const val ONBOARDING = "onboarding_screen"
+        const val HOME = "home_screen"
         const val HOME_CYCLE_RING = "home_cycle_ring_screen"
         const val HOME_FERTILITY_DASHBOARD = "home_fertility_dashboard_screen"
         const val HOME_LATE_LUTEAL = "home_late_luteal_screen"

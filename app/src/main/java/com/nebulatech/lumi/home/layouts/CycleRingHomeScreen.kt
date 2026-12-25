@@ -153,7 +153,7 @@ fun CycleRingHomeScreen(
                 onClick = {
                     tracker.trackButtonClick(
                         buttonName = AnalyticsConstants.Buttons.LOG_PERIOD_FLOW,
-                        screenName = AnalyticsConstants.Screens.HOME_CYCLE_RING
+                        screenName = AnalyticsConstants.Screens.HOME
                     )
                     showLogSheet = true
                     onLogFlowClick()

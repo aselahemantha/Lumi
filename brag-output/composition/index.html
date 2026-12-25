@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1920, height=1080, initial-scale=1.0" />
+<title>Lumi — Privacy-First Cycle & Fertility Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,600;7..72,700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #FBF9F7;
+    --surface-warm: #FAF7F5;
+    --surface-card: #FFFFFF;
+    --surface-soft: #F7F5F3;
+    --primary: #733E59;
+    --primary-container: #8E5572;
+    --primary-dark: #5B3047;
+    --rose-accent: #B54876;
+    --rose-lightest: #FDF2F6;
+    --rose-light: #FDE8EF;
+    --rose-medium: #F7D5E1;
+    --border-soft: #EADBDF;
+    --outline-variant: #D4C2C8;
+    --text-primary: #26181F;
+    --text-strong: #3B2D34;
+    --text-secondary: #5E4E57;
+    --text-muted: #7A6A73;
+    --chart-estrogen: #1E65D8;
+    --chart-lh: #E67E22;
+    --chart-fsh: #D32F2F;
+    --success: #2E7D32;
+    --success-bg: #E8F5E9;
+    --font-display: 'Literata', Georgia, serif;
+    --font-body: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .stage {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  /* Subtle ambient rose halo that breathes with music tempo */
+  .ambient-halo {
+    position: absolute;
+    width: 1300px;
+    height: 1300px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(247, 213, 225, 0.55) 0%, rgba(253, 232, 239, 0.22) 45%, rgba(251, 249, 247, 0) 72%);
+    top: -160px;
+    right: -140px;
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+
+  .ambient-halo-left {
+    position: absolute;
+    width: 1000px;
+    height: 1000px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(181, 72, 118, 0.08) 0%, rgba(251, 249, 247, 0) 70%);
+    bottom: -300px;
+    left: -200px;
+    pointer-events: none;
+  }
+
+  .scene {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 80px 120px;
+  }
+
+  /* Scene 1: Hook */
+  .scene-1-inner {
+    max-width: 1320px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 44px;
+  }
+
+  .hook-eyebrow {
+    font-family: var(--font-body);
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--rose-accent);
+  }
+
+  .hook-headline {
+    font-family: var(--font-display);
+    font-size: 84px;
+    font-weight: 600;
+    line-height: 1.14;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+  }
+
+  .hook-headline em {
+    font-style: italic;
+    color: var(--primary);
+  }
+
+  .meet-lumi {
+    display: inline-flex;
+    align-items: center;
+    gap: 20px;
+    padding: 16px 32px 16px 20px;
+    background: var(--surface-card);
+    border: 1.5px solid var(--border-soft);
+    border-radius: 999px;
+    box-shadow: 0 20px 50px rgba(115, 62, 89, 0.10);
+  }
+
+  .meet-lumi img {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+  }
+
+  .meet-lumi span {
+    font-family: var(--font-display);
+    font-size: 36px;
+    font-weight: 600;
+    color: var(--primary);
+  }
+
+  /* Split layout for Scenes 2 & 3 */
+  .split-layout {
+    width: 100%;
+    max-width: 1600px;
+    display: grid;
+    grid-template-columns: 1fr 560px;
+    gap: 96px;
+    align-items: center;
+  }
+
+  .editorial-col {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  .eyebrow-pill {
+    display: inline-flex;
+    align-self: flex-start;
+    padding: 10px 20px;
+    border-radius: 999px;
+    background: var(--rose-light);
+    color: var(--primary);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .editorial-title {
+    font-family: var(--font-display);
+    font-size: 68px;
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+  }
+
+  .editorial-body {
+    font-size: 28px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+    max-width: 720px;
+  }
+
+  .feature-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 8px;
+  }
+
+  .feature-chip {
+    padding: 12px 22px;
+    border-radius: 14px;
+    background: var(--surface-card);
+    border: 1.5px solid var(--border-soft);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-strong);
+  }
+
+  /* Android Phone Frame */
+  .phone-frame {
+    width: 470px;
+    height: 910px;
+    background: #1B1819;
+    border-radius: 56px;
+    padding: 16px;
+    box-shadow:
+      0 40px 90px rgba(38, 24, 31, 0.22),
+      0 0 0 2px rgba(115, 62, 89, 0.14);
+    position: relative;
+    margin: 0 auto;
+  }
+
+  .phone-screen {
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    border-radius: 42px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 26px 24px 20px;
+    gap: 18px;
+    position: relative;
+  }
+
+  .phone-status {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-strong);
+    padding: 0 6px;
+  }
+
+  .app-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 2px;
+  }
+
+  .app-greeting {
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .app-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--rose-light);
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 15px;
+    border: 1.5px solid var(--rose-medium);
+  }
+
+  /* 7-Day Forecast Strip */
+  .week-strip {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+  }
+
+  .day-pill {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 4px;
+    border-radius: 18px;
+    background: var(--surface-card);
+    border: 1px solid var(--border-soft);
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .day-pill strong {
+    font-size: 15px;
+    color: var(--text-primary);
+  }
+
+  .day-pill.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #FFEBF2;
+  }
+
+  .day-pill.active strong {
+    color: #FFFFFF;
+  }
+
+  /* Cycle Ring Card */
+  .ring-card {
+    background: var(--surface-card);
+    border: 1.5px solid var(--border-soft);
+    border-radius: 28px;
+    padding: 24px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 12px 30px rgba(115, 62, 89, 0.06);
+  }
+
+  .ring-wrap {
+    position: relative;
+    width: 240px;
+    height: 240px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ring-center {
+    position: absolute;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .ring-day-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+
+  .ring-day-num {
+    font-family: var(--font-display);
+    font-size: 54px;
+    font-weight: 700;
+    color: var(--primary);
+    line-height: 1;
+  }
+
+  .ring-phase-pill {
+    margin-top: 6px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: var(--rose-light);
+    color: var(--primary);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  /* Lumi Insight Card */
+  .insight-card {
+    background: var(--rose-lightest);
+    border: 1.5px solid var(--rose-medium);
+    border-radius: 24px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .insight-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--primary);
+  }
+
+  .insight-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--rose-accent);
+  }
+
+  .insight-body {
+    font-size: 14px;
+    line-height: 1.48;
+    color: var(--text-strong);
+  }
+
+  /* Bottom Nav */
+  .phone-nav {
+    margin-top: auto;
+    display: flex;
+    justify-content: space-around;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-soft);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .phone-nav .nav-active {
+    color: var(--primary);
+  }
+
+  /* Scene 3: Fertility Dashboard & Logging */
+  .fertility-card {
+    background: linear-gradient(135deg, #733E59 0%, #8E5572 100%);
+    color: #FFFFFF;
+    border-radius: 26px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    position: relative;
+  }
+
+  .fertility-tag {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: #FFDDEB;
+  }
+
+  .fertility-title {
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 600;
+  }
+
+  .fertility-desc {
+    font-size: 13px;
+    line-height: 1.4;
+    color: #FCEAF2;
+  }
+
+  .fertility-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 6px;
+  }
+
+  .f-btn {
+    padding: 11px 12px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+    position: relative;
+  }
+
+  .f-btn.primary-btn {
+    background: #FFFFFF;
+    color: var(--primary);
+  }
+
+  .tap-ring {
+    position: absolute;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 3px solid var(--rose-accent);
+    background: rgba(181, 72, 118, 0.22);
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    pointer-events: none;
+  }
+
+  .logged-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .logged-pill {
+    background: var(--surface-card);
+    border: 1.5px solid var(--border-soft);
+    border-radius: 18px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .logged-pill .lbl {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .logged-pill .val {
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .logged-pill .val.peak {
+    color: var(--chart-lh);
+  }
+
+  .chart-card {
+    background: var(--surface-card);
+    border: 1.5px solid var(--border-soft);
+    border-radius: 24px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .chart-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .chart-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .chart-legend {
+    display: flex;
+    gap: 10px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--text-secondary);
+  }
+
+  .legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  /* Scene 4: Privacy & Outro */
+  .scene-4-inner {
+    max-width: 1400px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 44px;
+  }
+
+  .privacy-pillars {
+    display: flex;
+    gap: 24px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .privacy-pillar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 28px;
+    border-radius: 20px;
+    background: var(--surface-card);
+    border: 1.5px solid var(--border-soft);
+    box-shadow: 0 12px 32px rgba(115, 62, 89, 0.07);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .pillar-badge {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--rose-light);
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+
+  .outro-lockup {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+  }
+
+  .outro-icon {
+    width: 108px;
+    height: 108px;
+    border-radius: 28px;
+    box-shadow: 0 24px 60px rgba(115, 62, 89, 0.22);
+  }
+
+  .outro-wordmark {
+    font-family: var(--font-display);
+    font-size: 96px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--primary);
+    line-height: 1;
+  }
+
+  .outro-tagline {
+    font-size: 32px;
+    font-weight: 500;
+    color: var(--text-secondary);
+  }
+
+  .outro-sub {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--rose-accent);
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="ambient-halo" id="halo"></div>
+  <div class="ambient-halo-left"></div>
+
+  <!-- SCENE 1: HOOK (0.0 - 4.0s) -->
+  <section class="scene" id="scene-1">
+    <div class="scene-1-inner">
+      <div class="hook-eyebrow" id="s1-eyebrow">Privacy-First Cycle Intelligence</div>
+      <h1 class="hook-headline" id="s1-headline">
+        Your cycle data shouldn't live<br />on <em>someone else's</em> server.
+      </h1>
+      <div class="meet-lumi" id="s1-meet">
+        <img src="assets/lumi-icon.webp" alt="Lumi" />
+        <span>Meet Lumi.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 2: ADAPTIVE HOME & CYCLE RING (4.0 - 9.0s) -->
+  <section class="scene" id="scene-2">
+    <div class="split-layout">
+      <div class="editorial-col">
+        <div class="eyebrow-pill" id="s2-eyebrow">Adaptive Home</div>
+        <h2 class="editorial-title" id="s2-title">Adapts to every phase.</h2>
+        <p class="editorial-body" id="s2-body">
+          From menstruation to peak fertility, your home screen reshapes around your biology.
+        </p>
+        <div class="feature-chips" id="s2-chips">
+          <div class="feature-chip">Rolling Cycle Averages</div>
+          <div class="feature-chip">7-Day Forecast Strip</div>
+          <div class="feature-chip">Science-Backed Insights</div>
+        </div>
+      </div>
+
+      <div class="phone-frame" id="s2-phone">
+        <div class="phone-screen">
+          <div class="phone-status"><span>9:41</span><span>100%</span></div>
+          <div class="app-topbar">
+            <div class="app-greeting">Good morning, Maya</div>
+            <div class="app-avatar">M</div>
+          </div>
+
+          <div class="week-strip" id="s2-strip">
+            <div class="day-pill"><span>M</span><strong>11</strong></div>
+            <div class="day-pill"><span>T</span><strong>12</strong></div>
+            <div class="day-pill"><span>W</span><strong>13</strong></div>
+            <div class="day-pill active"><span>T</span><strong>14</strong></div>
+            <div class="day-pill"><span>F</span><strong>15</strong></div>
+            <div class="day-pill"><span>S</span><strong>16</strong></div>
+            <div class="day-pill"><span>S</span><strong>17</strong></div>
+          </div>
+
+          <div class="ring-card">
+            <div class="ring-wrap">
+              <svg width="240" height="240" viewBox="0 0 240 240">
+                <circle cx="120" cy="120" r="96" fill="none" stroke="#F7D5E1" stroke-width="18" />
+                <circle
+                  id="cycle-ring-arc"
+                  cx="120" cy="120" r="96"
+                  fill="none"
+                  stroke="#733E59"
+                  stroke-width="18"
+                  stroke-linecap="round"
+                  stroke-dasharray="603.19"
+                  stroke-dashoffset="603.19"
+                  transform="rotate(-90 120 120)"
+                />
+              </svg>
+              <div class="ring-center">
+                <div class="ring-day-label">CYCLE DAY</div>
+                <div class="ring-day-num" id="s2-day-num">14</div>
+                <div class="ring-phase-pill">Fertile Window</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="insight-card" id="s2-insight">
+            <div class="insight-header">
+              <span class="insight-dot"></span>
+              <span>Lumi Insight</span>
+            </div>
+            <div class="insight-body">
+              Your luteinizing hormone (LH) is surging. Likelihood of ovulation is peaking over the next 24–48 hours.
+            </div>
+          </div>
+
+          <div class="phone-nav">
+            <span class="nav-active">Today</span>
+            <span>Calendar</span>
+            <span>Insights</span>
+            <span>Profile</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 3: BIOMARKER LOGGING & HORMONE CHART (9.0 - 15.0s) -->
+  <section class="scene" id="scene-3">
+    <div class="split-layout">
+      <div class="editorial-col">
+        <div class="eyebrow-pill" id="s3-eyebrow">Biomarker Intelligence</div>
+        <h2 class="editorial-title" id="s3-title">Log BBT, LH &amp; symptoms in seconds.</h2>
+        <p class="editorial-body" id="s3-body">
+          Track basal body temperature, LH surges, and 30-day hormone trends — computed locally on your device.
+        </p>
+        <div class="feature-chips" id="s3-chips">
+          <div class="feature-chip">°F / °C BBT Keypad</div>
+          <div class="feature-chip">LH Surge Tracking</div>
+          <div class="feature-chip">CSV Health Export</div>
+        </div>
+      </div>
+
+      <div class="phone-frame" id="s3-phone">
+        <div class="phone-screen">
+          <div class="phone-status"><span>9:41</span><span>100%</span></div>
+          <div class="app-topbar">
+            <div class="app-greeting">Fertility Dashboard</div>
+            <div class="app-avatar">M</div>
+          </div>
+
+          <div class="fertility-card">
+            <div class="fertility-tag">CURRENT STATUS</div>
+            <div class="fertility-title">High Fertility Today</div>
+            <div class="fertility-desc">You are in your peak fertility window.</div>
+            <div class="fertility-actions">
+              <div class="f-btn primary-btn" id="s3-btn-bbt">
+                Log BBT
+                <div class="tap-ring" id="s3-tap-ring"></div>
+              </div>
+              <div class="f-btn">LH Test</div>
+            </div>
+          </div>
+
+          <div class="logged-row">
+            <div class="logged-pill" id="s3-bbt-pill">
+              <span class="lbl">Basal Temp</span>
+              <span class="val">98.2°F</span>
+            </div>
+            <div class="logged-pill" id="s3-lh-pill">
+              <span class="lbl">LH Strip</span>
+              <span class="val peak">Peak Surge</span>
+            </div>
+          </div>
+
+          <div class="chart-card" id="s3-chart-card">
+            <div class="chart-head">
+              <span class="chart-title">Hormone Cycle Tracker</span>
+              <div class="chart-legend">
+                <span class="legend-item"><span class="legend-dot" style="background:#1E65D8"></span>E2</span>
+                <span class="legend-item"><span class="legend-dot" style="background:#E67E22"></span>LH</span>
+                <span class="legend-item"><span class="legend-dot" style="background:#D32F2F"></span>FSH</span>
+              </div>
+            </div>
+            <svg width="380" height="175" viewBox="0 0 380 175">
+              <!-- Subtle grid -->
+              <line x1="0" y1="45" x2="380" y2="45" stroke="#F2ECEF" stroke-width="1" />
+              <line x1="0" y1="95" x2="380" y2="95" stroke="#F2ECEF" stroke-width="1" />
+              <line x1="0" y1="145" x2="380" y2="145" stroke="#F2ECEF" stroke-width="1" />
+              <!-- Estrogen -->
+              <path id="curve-e2" d="M 10 140 C 70 135, 130 95, 185 40 C 230 95, 290 80, 370 132" fill="none" stroke="#1E65D8" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="460" stroke-dashoffset="460" />
+              <!-- LH -->
+              <path id="curve-lh" d="M 10 148 C 110 146, 155 140, 192 22 C 225 140, 270 146, 370 148" fill="none" stroke="#E67E22" stroke-width="4" stroke-linecap="round" stroke-dasharray="480" stroke-dashoffset="480" />
+              <!-- FSH -->
+              <path id="curve-fsh" d="M 10 132 C 110 138, 160 120, 192 68 C 228 122, 280 138, 370 135" fill="none" stroke="#D32F2F" stroke-width="3" stroke-linecap="round" stroke-dasharray="440" stroke-dashoffset="440" />
+            </svg>
+          </div>
+
+          <div class="phone-nav">
+            <span class="nav-active">Today</span>
+            <span>Calendar</span>
+            <span>Insights</span>
+            <span>Profile</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 4: PRIVACY & OUTRO (15.0 - 20.0s) -->
+  <section class="scene" id="scene-4">
+    <div class="scene-4-inner">
+      <div class="privacy-pillars" id="s4-pillars">
+        <div class="privacy-pillar" id="s4-p1">
+          <div class="pillar-badge">1</div>
+          <span>Offline-First Room SQLite</span>
+        </div>
+        <div class="privacy-pillar" id="s4-p2">
+          <div class="pillar-badge">2</div>
+          <span>SQLCipher 256-Bit Encrypted</span>
+        </div>
+        <div class="privacy-pillar" id="s4-p3">
+          <div class="pillar-badge">3</div>
+          <span>Biometric App Lock</span>
+        </div>
+      </div>
+
+      <div class="outro-lockup" id="s4-outro">
+        <img class="outro-icon" src="assets/lumi-icon.webp" alt="Lumi" />
+        <div class="outro-wordmark">Lumi</div>
+        <div class="outro-tagline">Intelligent, privacy-first cycle &amp; fertility tracking.</div>
+        <div class="outro-sub">Built for Android · Open Source</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  const clamp = (v, min = 0, max = 1) => Math.max(min, Math.min(max, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const inv = (t, a, b) => clamp((t - a) / (b - a));
+  const easeOutCubic = x => 1 - Math.pow(1 - x, 3);
+  const easeInOutCubic = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+
+  function setElem(id, opacity, yPx = 0, scale = 1) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.style.opacity = opacity.toFixed(4);
+    el.style.transform = `translate3d(0, ${yPx.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+  }
+
+  window.setTime = function(t) {
+    // Subtle musical pulse at 109.96 BPM (~1.8327 Hz)
+    const beatPhase = Math.sin(t * Math.PI * 2 * (109.96 / 60));
+    const haloScale = 1 + 0.025 * beatPhase;
+    const haloEl = document.getElementById('halo');
+    haloEl.style.transform = `scale(${haloScale.toFixed(4)})`;
+
+    const s1 = document.getElementById('scene-1');
+    const s2 = document.getElementById('scene-2');
+    const s3 = document.getElementById('scene-3');
+    const s4 = document.getElementById('scene-4');
+
+    // Scene 1: 0.0 - 4.0s
+    if (t < 4.2) {
+      s1.style.display = 'flex';
+      const fadeOut = 1 - easeInOutCubic(inv(t, 3.6, 4.1));
+      s1.style.opacity = fadeOut.toFixed(4);
+
+      const e1 = easeOutCubic(inv(t, 0.1, 0.6));
+      setElem('s1-eyebrow', e1, lerp(18, 0, e1));
+
+      const e2 = easeOutCubic(inv(t, 0.25, 0.8));
+      setElem('s1-headline', e2, lerp(28, 0, e2));
+
+      const e3 = easeOutCubic(inv(t, 2.0, 2.5));
+      setElem('s1-meet', e3, lerp(24, 0, e3), lerp(0.96, 1, e3));
+    } else {
+      s1.style.display = 'none';
+    }
+
+    // Scene 2: 3.9 - 9.1s
+    if (t >= 3.85 && t < 9.2) {
+      s2.style.display = 'flex';
+      const fadeIn = easeOutCubic(inv(t, 3.9, 4.4));
+      const fadeOut = 1 - easeInOutCubic(inv(t, 8.85, 9.15));
+      s2.style.opacity = (fadeIn * fadeOut).toFixed(4);
+
+      const tCopy = easeOutCubic(inv(t, 4.1, 4.7));
+      setElem('s2-eyebrow', tCopy, lerp(16, 0, tCopy));
+      setElem('s2-title', tCopy, lerp(26, 0, tCopy));
+      const tBody = easeOutCubic(inv(t, 4.35, 4.95));
+      setElem('s2-body', tBody, lerp(20, 0, tBody));
+      const tChips = easeOutCubic(inv(t, 4.65, 5.2));
+      setElem('s2-chips', tChips, lerp(16, 0, tChips));
+
+      const tPhone = easeOutCubic(inv(t, 4.15, 4.85));
+      setElem('s2-phone', tPhone, lerp(36, 0, tPhone), lerp(0.96, 1, tPhone));
+
+      // Cycle Ring sweeps 0 -> 50% (Day 14 / 28)
+      const ringProg = easeInOutCubic(inv(t, 4.8, 6.6));
+      const arc = document.getElementById('cycle-ring-arc');
+      const totalLen = 603.19;
+      arc.setAttribute('stroke-dashoffset', (totalLen * (1 - 0.50 * ringProg)).toFixed(2));
+      document.getElementById('s2-day-num').textContent = Math.max(1, Math.round(14 * ringProg));
+
+      // Lumi Insight card lands near 8.74s strong cue (or earlier at 6.8s so it's readable for 2s!)
+      const tInsight = easeOutCubic(inv(t, 6.6, 7.2));
+      setElem('s2-insight', tInsight, lerp(24, 0, tInsight));
+    } else {
+      s2.style.display = 'none';
+    }
+
+    // Scene 3: 8.9 - 15.1s
+    if (t >= 8.9 && t < 15.2) {
+      s3.style.display = 'flex';
+      const fadeIn = easeOutCubic(inv(t, 8.95, 9.45));
+      const fadeOut = 1 - easeInOutCubic(inv(t, 14.7, 15.15));
+      s3.style.opacity = (fadeIn * fadeOut).toFixed(4);
+
+      const tCopy = easeOutCubic(inv(t, 9.1, 9.7));
+      setElem('s3-eyebrow', tCopy, lerp(16, 0, tCopy));
+      setElem('s3-title', tCopy, lerp(26, 0, tCopy));
+      const tBody = easeOutCubic(inv(t, 9.35, 9.95));
+      setElem('s3-body', tBody, lerp(20, 0, tBody));
+      const tChips = easeOutCubic(inv(t, 9.65, 10.2));
+      setElem('s3-chips', tChips, lerp(16, 0, tChips));
+
+      const tPhone = easeOutCubic(inv(t, 9.15, 9.8));
+      setElem('s3-phone', tPhone, lerp(36, 0, tPhone), lerp(0.96, 1, tPhone));
+
+      // Simulated tap at 10.4s
+      const tapProg = inv(t, 10.35, 10.85);
+      const tapEl = document.getElementById('s3-tap-ring');
+      if (tapProg > 0 && tapProg < 1) {
+        tapEl.style.opacity = (1 - tapProg).toFixed(3);
+        tapEl.style.transform = `translate(-50%, -50%) scale(${(0.3 + tapProg * 1.4).toFixed(3)})`;
+      } else {
+        tapEl.style.opacity = '0';
+      }
+
+      // Logged pills appear
+      const pBbt = easeOutCubic(inv(t, 10.9, 11.4));
+      setElem('s3-bbt-pill', pBbt, lerp(18, 0, pBbt));
+      const pLh = easeOutCubic(inv(t, 11.2, 11.7));
+      setElem('s3-lh-pill', pLh, lerp(18, 0, pLh));
+
+      // Hormone curves draw smoothly peaking at 13.11s strong cue
+      const cProg = easeInOutCubic(inv(t, 11.5, 13.11));
+      document.getElementById('curve-e2').setAttribute('stroke-dashoffset', (460 * (1 - cProg)).toFixed(2));
+      document.getElementById('curve-lh').setAttribute('stroke-dashoffset', (480 * (1 - cProg)).toFixed(2));
+      document.getElementById('curve-fsh').setAttribute('stroke-dashoffset', (440 * (1 - cProg)).toFixed(2));
+    } else {
+      s3.style.display = 'none';
+    }
+
+    // Scene 4: 14.9 - 20.0s
+    if (t >= 14.9) {
+      s4.style.display = 'flex';
+      const fadeIn = easeOutCubic(inv(t, 14.95, 15.45));
+      s4.style.opacity = fadeIn.toFixed(4);
+
+      const p1 = easeOutCubic(inv(t, 15.2, 15.65));
+      const p2 = easeOutCubic(inv(t, 15.65, 16.1));
+      const p3 = easeOutCubic(inv(t, 16.1, 16.55));
+      setElem('s4-p1', p1, lerp(20, 0, p1));
+      setElem('s4-p2', p2, lerp(20, 0, p2));
+      setElem('s4-p3', p3, lerp(20, 0, p3));
+
+      // Outro lockup lands at 17.47s strong cue (starts 17.0s, settles 17.47s)
+      const outro = easeOutCubic(inv(t, 17.0, 17.5));
+      setElem('s4-outro', outro, lerp(30, 0, outro), lerp(0.95, 1, outro));
+    } else {
+      s4.style.display = 'none';
+    }
+  };
+
+  window.setTime(0);
+</script>
+</body>
+</html>

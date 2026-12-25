@@ -536,21 +536,10 @@ fun LogFlowBottomSheet(
                     tracker.trackButtonClick(
                         buttonName = AnalyticsConstants.Buttons.SAVE_DAILY_LOG,
                         screenName = AnalyticsConstants.Screens.DAILY_LOG,
-                        extraParams = mapOf(
-                            "date" to selectedDate.toString(),
-                            "flow" to (selectedFlow?.name ?: "none"),
-                            "mood" to (selectedMood?.name ?: "none"),
-                            "symptoms_count" to selectedSymptoms.size
-                        )
                     )
                     tracker.trackEvent(
                         AnalyticsConstants.Events.LOG_SAVED,
-                        mapOf(
-                            "date" to selectedDate.toString(),
-                            "flow" to (selectedFlow?.name ?: "none"),
-                            "mood" to (selectedMood?.name ?: "none"),
-                            "symptoms_count" to selectedSymptoms.size
-                        )
+                        mapOf("log_type" to "daily_log"),
                     )
                     onSaveLog(selectedDate, selectedFlow, selectedSymptoms, selectedMood)
                     onDismissRequest()

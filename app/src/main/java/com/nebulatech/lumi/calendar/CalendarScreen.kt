@@ -145,15 +145,10 @@ fun CalendarScreen(modifier: Modifier = Modifier, onTabSelected: (HomeTab) -> Un
                 MonthlyCalendarCard(
                     yearMonth = state.selectedYearMonth,
                     cells = state.gridCells,
-                    onDayClick = { cell ->
+                    onDayClick = { _ ->
                         tracker.trackButtonClick(
                             buttonName = AnalyticsConstants.Buttons.CALENDAR_DAY_CLICK,
                             screenName = AnalyticsConstants.Screens.CALENDAR,
-                            extraParams = mapOf(
-                                "day" to cell.dayNumber,
-                                "type" to cell.type.name,
-                                "isCurrentMonth" to cell.isCurrentMonth,
-                            ),
                         )
                     },
                 )

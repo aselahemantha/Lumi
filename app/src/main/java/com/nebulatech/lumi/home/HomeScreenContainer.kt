@@ -40,16 +40,12 @@ fun HomeScreenContainer(modifier: Modifier = Modifier) {
     val showNotificationCenter = remember { mutableStateOf(false) }
 
     // Derive active screen name for screen view tracking
-    val activeScreenName = remember(selectedBottomTab.value, showNotificationCenter.value, state.layoutType) {
+    val activeScreenName = remember(selectedBottomTab.value, showNotificationCenter.value) {
         if (showNotificationCenter.value) {
             AnalyticsConstants.Screens.NOTIFICATION_CENTER
         } else {
             when (selectedBottomTab.value) {
-                HomeTab.TODAY -> when (state.layoutType) {
-                    HomeLayoutType.CYCLE_RING -> AnalyticsConstants.Screens.HOME_CYCLE_RING
-                    HomeLayoutType.FERTILITY_DASHBOARD -> AnalyticsConstants.Screens.HOME_FERTILITY_DASHBOARD
-                    HomeLayoutType.SYMPTOM_GRID -> AnalyticsConstants.Screens.HOME_LATE_LUTEAL
-                }
+                HomeTab.TODAY -> AnalyticsConstants.Screens.HOME
 
                 HomeTab.CALENDAR -> AnalyticsConstants.Screens.CALENDAR
 

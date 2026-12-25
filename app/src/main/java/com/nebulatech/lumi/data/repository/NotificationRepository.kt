@@ -17,7 +17,11 @@ import com.nebulatech.lumi.notifications.LumiNotificationItem
 import com.nebulatech.lumi.notifications.NotificationCategory
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.time.Duration
 import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.util.UUID
 import com.nebulatech.lumi.ui.theme.PrimaryContainer
 import com.nebulatech.lumi.ui.theme.PrimaryDark
@@ -68,7 +72,7 @@ class RoomNotificationRepository(
                     category = category,
                     title = entity.title,
                     body = entity.body,
-                    timeText = entity.timeText,
+                    timeText = formatRelativeTime(entity.createdAt, fallback = entity.timeText),
                     badgeIcon = badgeIcon,
                     badgeBgColor = badgeBg,
                     badgeIconColor = badgeTint,
@@ -169,4 +173,30 @@ class RoomNotificationRepository(
             e.printStackTrace()
             Result.Error(DataError.Local.UNKNOWN)
         }
+
+    companion object {
+        internal fun formatRelativeTime(
+            createdAtIso: String,
+            now: Instant = Instant.now(),
+            zoneId: ZoneId = ZoneId.systemDefault(),
+            fallback: String = createdAtIso,
+        ): String {
+            val created = runCatching { Instant.parse(createdAtIso) }.getOrNull() ?: return fallback
+            val duration = Duration.between(created, now)
+            val minutes = duration.toMinutes()
+            val hours = duration.toHours()
+            val days = duration.toDays()
+
+            return when {
+                minutes < 1 -> "Just now"
+                minutes < 60 -> "${minutes}m ago"
+                hours < 24 -> "${hours}h ago"
+                days == 1L -> "Yesterday"
+                days < 7 -> "${days}d ago"
+                else -> created.atZone(zoneId)
+                    .toLocalDate()
+                    .format(DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH))
+            }
+        }
+    }
 }

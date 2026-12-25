@@ -52,6 +52,46 @@ object LumiNotificationScheduler {
         )
     }
 
+    fun rescheduleAlarmForAction(context: Context, action: String) {
+        when (action) {
+            LumiNotificationReceiver.ACTION_MORNING_CHECK -> scheduleDailyAlarm(
+                context = context,
+                hour = 7,
+                minute = 0,
+                requestCode = ID_MORNING_CHECK,
+                action = LumiNotificationReceiver.ACTION_MORNING_CHECK,
+                title = context.getString(R.string.notif_morning_check_title),
+                body = context.getString(R.string.notif_morning_check_body),
+                channelId = LumiNotificationChannels.CHANNEL_CYCLE_PREDICTIONS,
+                forceNextDay = true,
+            )
+
+            LumiNotificationReceiver.ACTION_FERTILITY_ALERT -> scheduleDailyAlarm(
+                context = context,
+                hour = 11,
+                minute = 0,
+                requestCode = ID_FERTILITY_ALERT,
+                action = LumiNotificationReceiver.ACTION_FERTILITY_ALERT,
+                title = context.getString(R.string.notif_fertility_alert_title),
+                body = context.getString(R.string.notif_fertility_alert_body),
+                channelId = LumiNotificationChannels.CHANNEL_FERTILITY_ALERTS,
+                forceNextDay = true,
+            )
+
+            LumiNotificationReceiver.ACTION_DAILY_REFLECTION -> scheduleDailyAlarm(
+                context = context,
+                hour = 20,
+                minute = 30,
+                requestCode = ID_DAILY_REFLECTION,
+                action = LumiNotificationReceiver.ACTION_DAILY_REFLECTION,
+                title = context.getString(R.string.notif_daily_reflection_title),
+                body = context.getString(R.string.notif_daily_reflection_body),
+                channelId = LumiNotificationChannels.CHANNEL_DAILY_REMINDERS,
+                forceNextDay = true,
+            )
+        }
+    }
+
     private fun scheduleDailyAlarm(
         context: Context,
         hour: Int,
@@ -61,6 +101,7 @@ object LumiNotificationScheduler {
         title: String,
         body: String,
         channelId: String,
+        forceNextDay: Boolean = false,
     ) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
 
@@ -84,7 +125,7 @@ object LumiNotificationScheduler {
             set(Calendar.MINUTE, minute)
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
-            if (before(Calendar.getInstance())) {
+            if (forceNextDay || before(Calendar.getInstance())) {
                 add(Calendar.DAY_OF_YEAR, 1)
             }
         }
@@ -132,7 +173,7 @@ object LumiNotificationScheduler {
         notificationId: Int = 3001,
     ) {
         val intent = Intent(context, LumiNotificationReceiver::class.java).apply {
-            action = LumiNotificationReceiver.ACTION_PERIOD_ALERT
+            action = LumiNotificationReceiver.ACTION_TEST_NOTIFICATION
             putExtra(LumiNotificationReceiver.EXTRA_TITLE, title)
             putExtra(LumiNotificationReceiver.EXTRA_BODY, body)
             putExtra(LumiNotificationReceiver.EXTRA_CHANNEL_ID, channelId)

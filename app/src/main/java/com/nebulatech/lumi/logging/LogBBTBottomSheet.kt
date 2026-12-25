@@ -325,20 +325,8 @@ fun LogBBTBottomSheet(
                     tracker.trackButtonClick(
                         buttonName = "btn_save_bbt_reading",
                         screenName = "log_bbt_sheet",
-                        extraParams = mapOf(
-                            "temp" to tempValue,
-                            "disturbed_sleep" to disturbedSleep,
-                            "fever_illness" to feverIllness
-                        )
                     )
-                    tracker.trackEvent(
-                        "bbt_reading_logged",
-                        mapOf(
-                            "temp" to tempValue,
-                            "disturbed_sleep" to disturbedSleep,
-                            "fever_illness" to feverIllness
-                        )
-                    )
+                    tracker.trackEvent("bbt_reading_logged")
                     onSaveReading(tempValue, tempUnit, disturbedSleep, feverIllness)
                     onDismissRequest()
                 },

@@ -1,6 +1,7 @@
 package com.nebulatech.lumi.profile
 
 import android.app.Activity
+import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -131,6 +132,15 @@ fun ProfileScreen(
         when (event) {
             ProfileEvent.NavigateToSignIn -> Unit
 
+            is ProfileEvent.ShareCsvExport -> {
+                val intent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/csv"
+                    putExtra(Intent.EXTRA_SUBJECT, "Lumi Health & Cycle Summary")
+                    putExtra(Intent.EXTRA_TEXT, event.csvContent)
+                }
+                context.startActivity(Intent.createChooser(intent, "Export Lumi Health Summary"))
+            }
+
             ProfileEvent.LoggedOutAndAppClosed -> {
                 (context as? Activity)?.finishAffinity()
             }
@@ -259,6 +269,9 @@ fun ProfileScreen(
         if (showPrivacySheet) {
             DataPrivacyBottomSheet(
                 onDismissRequest = { showPrivacySheet = false },
+                onExportCsv = {
+                    profileVm.onAction(ProfileAction.ExportHealthSummaryCsv)
+                },
                 onDeleteAllData = {
                     BiometricAuthManager.setBiometricEnabled(context, false)
                     profileVm.onAction(ProfileAction.LogoutAndClearData)

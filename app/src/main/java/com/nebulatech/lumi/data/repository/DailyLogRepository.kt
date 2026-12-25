@@ -14,6 +14,7 @@ import com.nebulatech.lumi.data.model.FlowIntensityType
 import com.nebulatech.lumi.data.model.MoodType
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -159,8 +160,16 @@ class RoomDailyLogRepository(
     }
 
     override fun getLogsInRange(userId: String, fromDate: LocalDate, toDate: LocalDate): Flow<List<DailyLog>> {
-        return dailyLogDao.getLogsInRangeFlow(userId, fromDate.toString(), toDate.toString()).map { list ->
-            list.map { it.toDailyLog() }
+        val from = fromDate.toString()
+        val to = toDate.toString()
+        return combine(
+            dailyLogDao.getLogsInRangeFlow(userId, from, to),
+            dailySymptomDao.getSymptomsInRangeFlow(userId, from, to),
+        ) { logs, symptoms ->
+            val symptomsByLogId = symptoms.groupBy { it.dailyLogId }
+            logs.map { logEntity ->
+                logEntity.toDailyLog(symptomsByLogId[logEntity.id].orEmpty())
+            }
         }
     }
 

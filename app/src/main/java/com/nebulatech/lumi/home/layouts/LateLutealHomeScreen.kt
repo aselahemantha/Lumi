@@ -121,7 +121,7 @@ fun LateLutealHomeScreen(
             // Direct Flow / Period Start Button if period arrives early
             OutlinedButton(
                 onClick = {
-                    tracker.trackButtonClick("btn_period_started_early_flow", AnalyticsConstants.Screens.HOME_LATE_LUTEAL)
+                    tracker.trackButtonClick("btn_period_started_early_flow", AnalyticsConstants.Screens.HOME)
                     showLogSheet = true
                 },
                 modifier = Modifier
@@ -153,11 +153,11 @@ fun LateLutealHomeScreen(
 
             LogSymptomsSection(
                 onSaveClick = {
-                    tracker.trackButtonClick(AnalyticsConstants.Buttons.QUICK_LOG_TODAY, AnalyticsConstants.Screens.HOME_LATE_LUTEAL)
+                    tracker.trackButtonClick(AnalyticsConstants.Buttons.QUICK_LOG_TODAY, AnalyticsConstants.Screens.HOME)
                     showLogSheet = true
                 },
                 onViewAllClick = {
-                    tracker.trackButtonClick("btn_view_all_symptoms", AnalyticsConstants.Screens.HOME_LATE_LUTEAL)
+                    tracker.trackButtonClick("btn_view_all_symptoms", AnalyticsConstants.Screens.HOME)
                     onViewAllSymptoms()
                 }
             )

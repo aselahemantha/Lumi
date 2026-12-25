@@ -44,7 +44,10 @@ val databaseModule = module {
             LumiDatabase.DATABASE_NAME
         )
         .openHelperFactory(factory)
-        .fallbackToDestructiveMigration(true)
+        .addMigrations(
+            LumiDatabase.MIGRATION_1_2,
+            LumiDatabase.MIGRATION_2_3,
+        )
         .build()
     }
 

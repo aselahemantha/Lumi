@@ -8,6 +8,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.nebulatech.lumi.MainActivity
 import com.nebulatech.lumi.R
+import com.nebulatech.lumi.data.model.CycleDefaults
 import com.nebulatech.lumi.data.model.CyclePhase
 import com.nebulatech.lumi.data.repository.CycleRepository
 import com.nebulatech.lumi.data.repository.DailyLogRepository
@@ -33,6 +34,7 @@ class LumiNotificationReceiver : BroadcastReceiver() {
         const val ACTION_PHASE_INSIGHT = "com.nebulatech.lumi.ACTION_PHASE_INSIGHT"
         const val ACTION_MORNING_BBT = "com.nebulatech.lumi.ACTION_MORNING_BBT"
         const val ACTION_DAILY_REFLECTION = "com.nebulatech.lumi.ACTION_DAILY_REFLECTION"
+        const val ACTION_TEST_NOTIFICATION = "com.nebulatech.lumi.ACTION_TEST_NOTIFICATION"
 
         const val EXTRA_TITLE = "extra_title"
         const val EXTRA_BODY = "extra_body"
@@ -42,6 +44,10 @@ class LumiNotificationReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
+
+        // Re-schedule the next day's one-shot alarm immediately so reminders keep firing daily
+        LumiNotificationScheduler.rescheduleAlarmForAction(context, action)
+
         val pendingResult = goAsync()
 
         CoroutineScope(Dispatchers.IO).launch {
@@ -54,6 +60,28 @@ class LumiNotificationReceiver : BroadcastReceiver() {
 
                 val userId = RoomUserRepository.DEFAULT_LOCAL_USER_ID
                 val user = userRepo.getCurrentUser().first()
+
+                if (action == ACTION_TEST_NOTIFICATION) {
+                    val title = intent.getStringExtra(EXTRA_TITLE) ?: "Lumi Cycle Alert"
+                    val body = intent.getStringExtra(EXTRA_BODY) ?: "Your daily insights are updated."
+                    val channelId =
+                        intent.getStringExtra(EXTRA_CHANNEL_ID)
+                            ?: LumiNotificationChannels.CHANNEL_CYCLE_PREDICTIONS
+                    val notifId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, 3001)
+
+                    dispatchNotification(
+                        context = context,
+                        notifRepo = notifRepo,
+                        userId = userId,
+                        title = title,
+                        body = body,
+                        channelId = channelId,
+                        notificationId = notifId,
+                        category = NotificationCategory.PERIOD_PREDICTION,
+                    )
+                    return@launch
+                }
+
                 val profile = userRepo.getUserProfileFlow(userId).first()
 
                 // Check master notification toggle
@@ -64,6 +92,8 @@ class LumiNotificationReceiver : BroadcastReceiver() {
                 val settings = notifRepo.getSettingsFlow(userId).first().associate { it.reminderType to it.isEnabled }
                 val today = LocalDate.now()
                 val currentCycle = cycleRepo.getCurrentCycle(userId).first()
+                val avgCycleLength = cycleRepo.getAverageCycleLength(userId).first()
+                val avgPeriodLength = cycleRepo.getAveragePeriodLength(userId).first()
 
                 when (action) {
                     ACTION_MORNING_CHECK, ACTION_PERIOD_ALERT, ACTION_PHASE_INSIGHT, ACTION_MORNING_BBT -> {
@@ -73,7 +103,8 @@ class LumiNotificationReceiver : BroadcastReceiver() {
                             dailyLogRepo = dailyLogRepo,
                             userId = userId,
                             settings = settings,
-                            profile = profile,
+                            avgCycleLength = avgCycleLength,
+                            avgPeriodLength = avgPeriodLength,
                             currentCycle = currentCycle,
                             today = today,
                         )
@@ -85,7 +116,8 @@ class LumiNotificationReceiver : BroadcastReceiver() {
                             notifRepo = notifRepo,
                             userId = userId,
                             settings = settings,
-                            profile = profile,
+                            avgCycleLength = avgCycleLength,
+                            avgPeriodLength = avgPeriodLength,
                             currentCycle = currentCycle,
                             today = today,
                         )
@@ -137,7 +169,8 @@ class LumiNotificationReceiver : BroadcastReceiver() {
         dailyLogRepo: DailyLogRepository,
         userId: String,
         settings: Map<String, Boolean>,
-        profile: com.nebulatech.lumi.data.model.UserProfile?,
+        avgCycleLength: Int,
+        avgPeriodLength: Int,
         currentCycle: com.nebulatech.lumi.data.model.Cycle?,
         today: LocalDate,
     ) {
@@ -151,8 +184,8 @@ class LumiNotificationReceiver : BroadcastReceiver() {
             } catch (_: Exception) {
                 today
             }
-            val cycleLen = currentCycle.cycleLength ?: (profile?.cycleLength ?: 28)
-            val periodLen = currentCycle.periodLength ?: (profile?.periodDuration ?: 5)
+            val cycleLen = currentCycle.cycleLength ?: avgCycleLength
+            val periodLen = currentCycle.periodLength ?: avgPeriodLength
             val predictedPeriodDate = cycleStart.plusDays(cycleLen.toLong())
             val daysUntil = ChronoUnit.DAYS.between(today, predictedPeriodDate).toInt()
             val cycleDay = maxOf(ChronoUnit.DAYS.between(cycleStart, today).toInt() + 1, 1)
@@ -274,7 +307,7 @@ class LumiNotificationReceiver : BroadcastReceiver() {
                 title = "Good Morning",
                 body = "Remember to take your waking temperature before getting up.",
                 channelId = LumiNotificationChannels.CHANNEL_DAILY_REMINDERS,
-                notificationId = 1006,
+                notificationId = 1010,
                 category = NotificationCategory.MORNING_BBT,
             )
         }
@@ -285,7 +318,8 @@ class LumiNotificationReceiver : BroadcastReceiver() {
         notifRepo: NotificationRepository,
         userId: String,
         settings: Map<String, Boolean>,
-        profile: com.nebulatech.lumi.data.model.UserProfile?,
+        avgCycleLength: Int,
+        avgPeriodLength: Int,
         currentCycle: com.nebulatech.lumi.data.model.Cycle?,
         today: LocalDate,
     ) {
@@ -297,9 +331,10 @@ class LumiNotificationReceiver : BroadcastReceiver() {
         } catch (_: Exception) {
             today
         }
-        val cycleLen = currentCycle.cycleLength ?: (profile?.cycleLength ?: 28)
-        val ovulationDay = cycleLen - 14
-        val ovulationDate = cycleStart.plusDays(ovulationDay.toLong())
+        val cycleLen = currentCycle.cycleLength ?: avgCycleLength
+        val periodLen = currentCycle.periodLength ?: avgPeriodLength
+        val ovulationDay = maxOf(cycleLen - CycleDefaults.DEFAULT_LUTEAL_PHASE_DAYS, periodLen + 1)
+        val ovulationDate = cycleStart.plusDays((ovulationDay - 1).toLong())
 
         if (today.isEqual(ovulationDate)) {
             dispatchNotification(
@@ -377,7 +412,7 @@ class LumiNotificationReceiver : BroadcastReceiver() {
         )
 
         val notification = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_notification_lumi)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))

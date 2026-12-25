@@ -327,18 +327,8 @@ fun LogLHTestBottomSheet(
                         tracker.trackButtonClick(
                             buttonName = "btn_save_lh_result",
                             screenName = "log_lh_test_sheet",
-                            extraParams = mapOf(
-                                "intensity" to selectedIntensity.name,
-                                "has_brand" to testBrand.isNotBlank()
-                            )
                         )
-                        tracker.trackEvent(
-                            "lh_test_logged",
-                            mapOf(
-                                "intensity" to selectedIntensity.name,
-                                "has_brand" to testBrand.isNotBlank()
-                            )
-                        )
+                        tracker.trackEvent("lh_test_logged")
                         onSaveResult(selectedIntensity, testBrand, null)
                         onDismissRequest()
                     },

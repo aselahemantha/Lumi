@@ -1,7 +1,5 @@
 package com.nebulatech.lumi.profile.components
 
-import android.content.Context
-import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -47,7 +45,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -69,13 +66,12 @@ import com.nebulatech.lumi.ui.theme.TextSecondary
 @Composable
 fun DataPrivacyBottomSheet(
     onDismissRequest: () -> Unit,
-    onDeleteAllData: () -> Unit = {}
+    onExportCsv: () -> Unit = {},
+    onDeleteAllData: () -> Unit = {},
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val context = LocalContext.current
 
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
-    var showExportSuccessDialog by remember { mutableStateOf(false) }
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -211,8 +207,8 @@ fun DataPrivacyBottomSheet(
 
                     Button(
                         onClick = {
-                            shareExportSummary(context)
-                            showExportSuccessDialog = true
+                            onExportCsv()
+                            onDismissRequest()
                         },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -324,40 +320,6 @@ fun DataPrivacyBottomSheet(
             )
         }
 
-        // Export Success Dialog
-        if (showExportSuccessDialog) {
-            AlertDialog(
-                onDismissRequest = { showExportSuccessDialog = false },
-                title = {
-                    Text(
-                        text = stringResource(R.string.report_generated_title),
-                        fontFamily = LiterataFontFamily,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Primary
-                    )
-                },
-                text = {
-                    Text(
-                        text = stringResource(R.string.report_generated_body),
-                        fontFamily = ManropeFontFamily,
-                        fontSize = 13.sp,
-                        color = TextSecondary
-                    )
-                },
-                confirmButton = {
-                    Button(
-                        onClick = { showExportSuccessDialog = false },
-                        colors = ButtonDefaults.buttonColors(containerColor = Primary),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text(stringResource(R.string.done_button), fontFamily = ManropeFontFamily, fontWeight = FontWeight.Bold)
-                    }
-                },
-                containerColor = Color.White,
-                shape = RoundedCornerShape(24.dp)
-            )
-        }
     }
 }
 
@@ -404,27 +366,4 @@ private fun PrivacyBulletItem(
             )
         }
     }
-}
-
-private fun shareExportSummary(context: Context) {
-    val exportData = """
-        LUMI HEALTH & CYCLE SUMMARY
-        Generated: ${java.time.LocalDate.now()}
-        
-        Cycle Tracking Mode: Regular
-        Data Format: Clinical Summary
-        
-        Date,CycleDay,Phase,Flow,Symptoms,BBT(C),Notes
-        ${java.time.LocalDate.now().minusDays(3)},1,Menstrual,Medium,"Cramps, Fatigue",36.4,"Period Start"
-        ${java.time.LocalDate.now().minusDays(2)},2,Menstrual,Heavy,"Cramps",36.5,""
-        ${java.time.LocalDate.now().minusDays(1)},3,Menstrual,Light,"Mild Headache",36.4,""
-        ${java.time.LocalDate.now()},4,Menstrual,Spotting,"High Energy",36.5,""
-    """.trimIndent()
-
-    val intent = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(Intent.EXTRA_SUBJECT, "Lumi Health & Cycle Summary")
-        putExtra(Intent.EXTRA_TEXT, exportData)
-    }
-    context.startActivity(Intent.createChooser(intent, "Export Lumi Health Summary"))
 }
